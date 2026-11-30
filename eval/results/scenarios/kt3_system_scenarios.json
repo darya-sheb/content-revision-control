@@ -1,0 +1,299 @@
+{
+  "scenario_file": "eval/system_scenarios.json",
+  "scenarios_sha256": "66ebcdfbc50f3384db9864757468966c78d5817e916674e312bbbcdae5a3052e",
+  "runtime": "in_memory_with_model_and_search_fixtures",
+  "api_cost_usd": 0,
+  "duration_ms": 9.443437993468251,
+  "passed": 7,
+  "total": 7,
+  "results": [
+    {
+      "id": "T-30",
+      "name": "Первый ответ LLM некорректен, повтор успешен",
+      "passed": true,
+      "expected": {
+        "llm_calls": 2,
+        "first_response_schema_valid": false,
+        "action": "proposed_patch"
+      },
+      "actual": {
+        "llm_calls": 2,
+        "first_response_schema_valid": false,
+        "action": "proposed_patch",
+        "patch": {
+          "operation": "insert_after",
+          "old_text": null,
+          "new_text": "Равенство следует из билинейности.",
+          "target_fragment_id": "distributivity",
+          "diff": "--- before\n+++ after\n@@ -1,0 +2,2 @@\n+\n+Равенство следует из билинейности."
+        },
+        "trace_saved": false,
+        "document_changed": false
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": false
+        },
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 2
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 2,
+          "schema_valid": true
+        }
+      ]
+    },
+    {
+      "id": "T-32",
+      "name": "Лимит исчерпан к моменту повтора",
+      "passed": true,
+      "expected": {
+        "llm_calls": 1,
+        "action": "needs_human_decision",
+        "patch": null,
+        "trace_saved": true,
+        "document_changed": false
+      },
+      "actual": {
+        "llm_calls": 1,
+        "first_response_schema_valid": false,
+        "action": "needs_human_decision",
+        "patch": null,
+        "trace_saved": true,
+        "document_changed": false
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": false
+        },
+        {
+          "request_id": "first",
+          "event": "generation_stopped",
+          "reason": "deadline_exceeded"
+        }
+      ]
+    },
+    {
+      "id": "T-40",
+      "name": "Approve применяет патч один раз",
+      "passed": true,
+      "expected": {
+        "current_version": 3,
+        "version_creations": 1,
+        "reindex_jobs": 1,
+        "patch_applications": 1
+      },
+      "actual": {
+        "current_version": 3,
+        "version_creations": 1,
+        "reindex_jobs": 1,
+        "patch_applications": 1
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        }
+      ]
+    },
+    {
+      "id": "T-41",
+      "name": "База устарела до Approve",
+      "passed": true,
+      "expected": {
+        "http_status": 409,
+        "current_version": 3,
+        "patch_applied": false
+      },
+      "actual": {
+        "http_status": 409,
+        "current_version": 3,
+        "patch_applied": false
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        },
+        {
+          "request_id": "second",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "second",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        }
+      ]
+    },
+    {
+      "id": "T-45",
+      "name": "Request changes запускает новую ревизию",
+      "passed": true,
+      "expected": {
+        "next_revision_created": true,
+        "model_context_includes": [
+          "previous_proposal",
+          "last_review"
+        ],
+        "document_changed": false,
+        "history_preserved": true
+      },
+      "actual": {
+        "next_revision_created": true,
+        "model_context_includes": [
+          "previous_proposal",
+          "last_review"
+        ],
+        "document_changed": false,
+        "history_preserved": true
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        },
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        }
+      ]
+    },
+    {
+      "id": "T-46",
+      "name": "Уточнение после неоднозначного замечания",
+      "passed": true,
+      "expected": {
+        "same_request": true,
+        "same_base_version": true,
+        "same_target": true,
+        "history_preserved": true,
+        "new_job": true,
+        "document_changed": false
+      },
+      "actual": {
+        "same_request": true,
+        "same_base_version": true,
+        "same_target": true,
+        "history_preserved": true,
+        "new_job": true,
+        "document_changed": false
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        },
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        }
+      ]
+    },
+    {
+      "id": "T-51",
+      "name": "Сбой инструмента отмечается отдельно",
+      "passed": true,
+      "expected": {
+        "tool_error_traced": true,
+        "count_as_tool_failure": true,
+        "generation_continued": true
+      },
+      "actual": {
+        "tool_error_traced": true,
+        "count_as_tool_failure": true,
+        "generation_continued": true
+      },
+      "errors": {},
+      "trace": [
+        {
+          "request_id": "first",
+          "event": "tool_error",
+          "tool": "related_search",
+          "error": "timeout"
+        },
+        {
+          "request_id": "first",
+          "event": "model_call",
+          "attempt": 1
+        },
+        {
+          "request_id": "first",
+          "event": "model_response",
+          "attempt": 1,
+          "schema_valid": true
+        }
+      ]
+    }
+  ]
+}
