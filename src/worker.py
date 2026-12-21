@@ -46,12 +46,17 @@ def process(job, config, encoder, tokenizer, key):
             mapping = load_base(source, catalog, scope, baseline, baseline / "fragment-map.json")
             verify_selection(ids, mapping)
             targets = load_targets(conn, source_path, *scope, ids, catalog)
+            history = job.get("history")
+            search_comment = comment
+            if history:
+                search_comment += "\n" + "\n".join(history.get("clarifications", []))
+                search_comment += "\n" + history.get("request_changes", {}).get("comment", "")
             context, truncated = collect_context(
-                conn, scope, source_path, catalog, targets, comment, encoder,
+                conn, scope, source_path, catalog, targets, search_comment, encoder,
                 min(monotonic()+5, deadline))
             record["e5_query_truncated"] = truncated
             record["answer"] = run_revision(config, conn, scope, source_path, catalog,
-                targets, comment, context, encoder, key, deadline, record, save, tokenizer=tokenizer)
+                targets, comment, context, encoder, key, deadline, record, save, tokenizer=tokenizer, history=history)
             costs = [(s.get("response", {}).get("usage") or {}).get("cost_rub")
                      for s in record.get("steps", [])]
             if costs and all(type(c) in (int,float) for c in costs):

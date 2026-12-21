@@ -96,8 +96,10 @@ def claim(conn):
             SELECT extract(epoch FROM created_at+interval '120 seconds'-clock_timestamp())
             FROM jobs WHERE job_id=%s
         """, (job_id,)).fetchone()[0]
+        from revision_actions import processing_history
+        history = processing_history(conn, rid, job_id)
     return dict(job_id=job_id, request_id=rid, scope=(doc, version),
-                comment=comment, ids=ids, remaining=float(remaining))
+                comment=comment, ids=ids, remaining=float(remaining), history=history)
 
 
 def finish(conn, job, record, artifacts=None):
@@ -127,11 +129,14 @@ def finish(conn, job, record, artifacts=None):
         if artifacts:
             artifact_dir, candidate_hash, pdf_hash = artifacts
             rev = uuid4()
+            revision_no = conn.execute(
+                "SELECT coalesce(max(revision_no),0)+1 FROM patch_revisions WHERE request_id=%s",
+                (rid,)).fetchone()[0]
             conn.execute("""
                 INSERT INTO patch_revisions(revision_id,request_id,job_id,revision_no,status,
                     patch,artifact_dir,candidate_sha256,pdf_sha256)
-                VALUES (%s,%s,%s,1,'verified_preview',%s,%s,%s,%s)
-            """, (rev, rid, job_id, Jsonb(record["answer"]["patch"]), str(artifact_dir),
+                VALUES (%s,%s,%s,%s,'verified_preview',%s,%s,%s,%s)
+            """, (rev, rid, job_id, revision_no, Jsonb(record["answer"]["patch"]), str(artifact_dir),
                   candidate_hash, pdf_hash))
             conn.execute("""
                 INSERT INTO validation_runs(validation_id,revision_id,status,report)

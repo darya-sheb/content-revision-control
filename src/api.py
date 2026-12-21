@@ -12,6 +12,7 @@ from job_queue import DOCUMENT_ID, connect, enqueue, expire_jobs
 from patch_preview import PatchError
 from review_store import decide
 from revision_actions import can_clarify
+from display_mapping import complete_display
 
 app = FastAPI(title="Content Revision Control")
 
@@ -62,12 +63,14 @@ def page_data(version: int, page: int):
             rect = pdf[page-1].rect
             width, height = rect.width, rect.height
         rows = conn.execute("""
-            SELECT fragment_id,mapping FROM fragment_versions
-            WHERE document_id=%s AND document_version=%s AND mapping_status='verified'
-            AND (mapping->>'page')::integer=%s ORDER BY fragment_id
+            SELECT f.fragment_id,f.mapping,r.search_text
+            FROM fragment_versions f JOIN retrieval_fragments r
+              USING(document_id,document_version,fragment_id)
+            WHERE f.document_id=%s AND f.document_version=%s
+            AND (f.mapping->>'page')::integer=%s ORDER BY r.order_index
         """, (DOCUMENT_ID, version, page)).fetchall()
     return {"version": version, "page": page, "width": width, "height": height,
-            "fragments": [{"fragment_id": fid, "rects": data["rects"]} for fid,data in rows]}
+            "fragments": complete_display(folder / "document.pdf", page, rows)}
 
 
 @app.get("/api/versions/{version}/pages/{page}/image")
