@@ -35,13 +35,38 @@ def digest(text):
 
 
 def check_local_build(before, after):
+    glyph = re.compile(
+        r"\\PdfAt\{-?\d+(?:\.\d+)?\}"
+        r"\{-?\d+(?:\.\d+)?\}"
+        r"\{(\\csname PdfFont[A-Za-z0-9]+\\endcsname"
+        r" \\char\d{1,3}\\relax ?)\}%?"
+    )
+
+    allowed_glyphs = {
+        match.group(1)
+        for line in before.splitlines()
+        if (match := glyph.fullmatch(line.strip()))
+    }
+
     for line in difflib.ndiff(before.splitlines(), after.splitlines()):
-        if line.startswith("+ "):
-            new = line[2:]
-            if (BLOCKED.search(new) or "^^" in new
-                    or re.search(r"\\(?:begin|end)\s*\{document\}", new)
-                    or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", new)):
-                raise PatchError("Небезопасная или неподдерживаемая команда в изменённой строке.")
+        if not line.startswith("+ "):
+            continue
+
+        new = line[2:]
+        match = glyph.fullmatch(new.strip())
+
+        if match and match.group(1) in allowed_glyphs:
+            continue
+
+        if (
+            BLOCKED.search(new)
+            or "^^" in new
+            or re.search(r"\\(?:begin|end)\s*\{document\}", new)
+            or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", new)
+        ):
+            raise PatchError(
+                "Небезопасная или неподдерживаемая команда в изменённой строке."
+            )
 
 
 def apply_patch(source, entries, target_ids, blocks):
@@ -92,6 +117,9 @@ def apply_patch(source, entries, target_ids, blocks):
     return result, edits
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("latex-build")
 def build_pdf(source, directory, timeout):
     """Одна полная сборка; при таймауте убиваем группу процессов latexmk."""
     directory.mkdir(parents=True, exist_ok=False)

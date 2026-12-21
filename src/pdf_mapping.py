@@ -18,37 +18,73 @@ def anchors(text):
 
 def pdf_lines(page):
     result = []
-    for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES)["blocks"]:
+    flags = pymupdf.TEXTFLAGS_RAWDICT & ~pymupdf.TEXT_PRESERVE_IMAGES
+
+    for block in page.get_text("rawdict", flags=flags)["blocks"]:
         for line in block.get("lines", []):
             spans = line["spans"]
-            text = "".join(span["text"] for span in spans)
+            chars = [c for span in spans for c in span["chars"]]
+            text = "".join(c["c"] for c in chars)
+
             if text.strip():
-                result.append({"bbox": list(line["bbox"]), "text": text,
-                               "baselines": [span["origin"][1] for span in spans]})
+                result.append({
+                    "bbox": list(line["bbox"]),
+                    "text": text,
+                    "baselines": [span["origin"][1] for span in spans],
+                    "chars": chars,
+                })
     return result
+
+
+def coordinate_owners(lines, entries):
+    owners = [set() for _ in lines]
+    incomplete = set()
+
+    for item in entries:
+        fid = item["fragment_id"]
+        positions = anchors(item["latex"])
+
+        if not positions:
+            incomplete.add(fid)
+
+        for x, y in positions:
+            hits = [
+                i for i, line in enumerate(lines)
+                if any(
+                    abs(c["origin"][0] - x) <= EPS
+                    and abs(c["origin"][1] - y) <= EPS
+                    for c in line.get("chars", [])
+                )
+            ]
+
+            if not hits:
+                hits = [
+                    i for i, line in enumerate(lines)
+                    if matches_anchor(line, x, y)
+                ]
+
+            if not hits:
+                hits = [
+                    i for i, line in enumerate(lines)
+                    if any(
+                        c["bbox"][0] - EPS <= x <= c["bbox"][2] + EPS
+                        and c["bbox"][1] - EPS <= y <= c["bbox"][3] + EPS
+                        for c in line.get("chars", [])
+                    )
+                ]
+
+            if not hits:
+                incomplete.add(fid)
+
+            for i in hits:
+                owners[i].add(fid)
+
+    return owners, incomplete
 
 
 def matches_anchor(line, x, y):
     left, _, right, _ = line["bbox"]
     return left - EPS <= x <= right + EPS and any(abs(base - y) <= EPS for base in line["baselines"])
-
-
-def coordinate_owners(lines, entries):
-    """Привязка через явные координаты исходника фиксированной вёрстки."""
-    owners = [set() for _ in lines]
-    incomplete = set()
-    for item in entries:
-        fid = item["fragment_id"]
-        positions = anchors(item["latex"])
-        if not positions:
-            incomplete.add(fid)
-        for x, y in positions:
-            hits = [i for i, line in enumerate(lines) if matches_anchor(line, x, y)]
-            if len(hits) != 1:
-                incomplete.add(fid)
-            for i in hits:
-                owners[i].add(fid)
-    return owners, incomplete
 
 
 def inverse_line(pdf_path, page, x, y):

@@ -15,6 +15,9 @@ from revision_workflow import run_revision, technical_result
 from job_queue import connect, claim, finish, expire_jobs
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("revision-job")
 def process(job, config, encoder, tokenizer, key):
     deadline = monotonic() + job["remaining"]
     scope, ids, comment = job["scope"], job["ids"], job["comment"]
@@ -44,7 +47,7 @@ def process(job, config, encoder, tokenizer, key):
             source = source_path.read_bytes().decode("utf-8")
             catalog = read_catalog(baseline / "fragments.jsonl")
             mapping = load_base(source, catalog, scope, baseline, baseline / "fragment-map.json")
-            verify_selection(ids, mapping)
+            verify_selection(ids, mapping, require_verified=False)
             targets = load_targets(conn, source_path, *scope, ids, catalog)
             history = job.get("history")
             search_comment = comment
@@ -76,6 +79,14 @@ def process(job, config, encoder, tokenizer, key):
                       answer=technical_result("Обработка не завершена."))
         artifacts = None
         save()
+    report_record(
+    record,
+    request_id=str(job["request_id"]),
+    job_id=str(job["job_id"]),
+    document_version=scope[1],
+    target_fragment_ids=ids,
+    )
+    save()
     with connect() as conn:
         finish(conn, job, record, artifacts)
     print("Задание завершено:", job["job_id"], record["technical_status"], flush=True)
@@ -103,6 +114,7 @@ def main():
                 continue
             print("Начинаю задание:", job["job_id"], flush=True)
             process(job, config, encoder, tokenizer, key)
+            flush()
         except Exception as exc:
             print(type(exc).__name__, str(exc), flush=True)
             sleep(2)

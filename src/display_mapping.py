@@ -56,7 +56,7 @@ def complete_display(pdf_path, page, rows):
             pass
     return [
         {"fragment_id": fid, "rects": data["rects"] or candidates.get(fid, []),
-         "status": data["status"], "text": data.get("text") or search_text,
+         "status": data["status"], "text": search_text or data.get("text") or "",
          "approximate": data["status"] != "verified"}
         for fid, data, search_text in rows
     ]

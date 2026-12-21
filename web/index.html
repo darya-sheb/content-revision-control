@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Content Revision Control</title>
+<script>
+window.MathJax = {
+  tex: {inlineMath: [['\\(','\\)'], ['$', '$']], displayMath: [['\\[','\\]'], ['$$','$$']]},
+  startup: {typeset: false}
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onload="if(window.renderCurrentMath) window.renderCurrentMath()"></script>
 <style>
 :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17243a;background:#f2f5fa;--blue:#235db5;--line:#dbe2ec;--muted:#65738a}
 *{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button,a,input,textarea,select{outline-offset:3px}
@@ -13,13 +20,18 @@ a{color:var(--blue)}header{display:flex;align-items:center;gap:16px;justify-cont
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);height:calc(100dvh - 76px);min-height:480px}
 .viewer{min-width:0;display:flex;flex-direction:column;overflow:hidden}.toolbar{display:flex;align-items:center;gap:8px;padding:12px 18px;background:#f8faff;border-bottom:1px solid var(--line);flex-wrap:wrap}.toolbar input{width:63px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:7px}.toolbar .spacer{flex:1}
 .canvas{overflow:auto;flex:1;padding:24px;display:flex;align-items:flex-start;justify-content:center}.paper{position:relative;width:100%;max-width:920px;background:white;box-shadow:0 2px 16px #263e601c;flex:none}.paper img{width:100%;height:auto;display:block}.overlay{position:absolute;inset:0}
-.region{position:absolute;background:rgba(67,137,214,.11);border:0;border-radius:2px;padding:0;min-width:0;min-height:0;transition:background .08s}.region.unverified{background:rgba(214,155,46,.18);outline:1px dashed rgba(160,110,20,.45);pointer-events:none;z-index:0}.region:not(.unverified){z-index:1}.region.hover{background:rgba(67,137,214,.24);outline:1px solid #4e8cd5}.region.selected{background:rgba(48,122,221,.27);outline:1px solid #2867c1}.region:focus-visible{outline:2px solid #153f82;z-index:1}.paper .region:hover:not(:disabled){background:rgba(67,137,214,.24)}
+.region{position:absolute;background:rgba(67,137,214,.11);border:0;border-radius:2px;padding:0;min-width:0;min-height:0;transition:background .08s}.region.unverified{background:rgba(214,155,46,.18);outline:1px dashed rgba(160,110,20,.45);z-index:0}.region:not(.unverified){z-index:1}.region.unverified.selected{background:rgba(48,122,221,.27);outline:2px solid #2867c1;z-index:2}.region.hover{background:rgba(67,137,214,.24);outline:1px solid #4e8cd5}.region.selected{background:rgba(48,122,221,.27);outline:1px solid #2867c1}.region:focus-visible{outline:2px solid #153f82;z-index:1}.paper .region:hover:not(:disabled){background:rgba(67,137,214,.24)}
 .sidebar{overflow:auto;background:#fff;border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:20px}
 section{padding-bottom:18px;border-bottom:1px solid var(--line)}section:last-child{border-bottom:0}h2{font-size:15px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 6px}
 textarea,select{width:100%;border:1px solid #cbd7e6;border-radius:7px;background:white;padding:9px;color:inherit}textarea{min-height:108px;resize:vertical}p{line-height:1.45}.muted{font-size:12px;color:var(--muted)}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.full{width:100%}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:7px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:#bad5f4}.legend i.amber{background:#f1d49a}.fragment-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto;margin-top:8px}.fragment-list button{text-align:left;font-size:12px;padding:7px;overflow-wrap:anywhere}.fragment-list .unverified{background:#fff9e9;color:#825c16;border-color:#ead6ad}.fragment-list .selected{background:#e4efff;border-color:#5684bf}.fragment-list .muted{display:block}.selected-list{display:flex;flex-wrap:wrap;gap:5px;max-height:124px;overflow:auto;margin:8px 0}.chip{font-size:11px;background:#ecf3fe;border-color:#c9daf4;padding:5px 7px;word-break:break-all}.badge{display:inline-block;font-size:12px;padding:5px 9px;border-radius:5px;background:#edf3fc;color:#234b80}.badge.good{background:#e8f6ee;color:#246840}.badge.bad{background:#fdf0ea;color:#963e29}
 .message{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a43b27;font-size:13px;white-space:pre-wrap}.answer{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.history{display:flex;flex-direction:column;gap:8px}.history button{text-align:left;padding:10px;display:block;overflow-wrap:anywhere}.history button small{display:block;margin-bottom:5px;color:var(--muted)}.history button.active{border-color:#5684bf;background:#f1f6fe}.history button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 dialog{border:1px solid var(--line);border-radius:10px;padding:0;max-width:96vw;width:1300px;max-height:94vh;overflow:auto;color:inherit}dialog::backdrop{background:#192c4e80}dialog header{position:sticky;top:0;z-index:1}.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#edf1f7}.compare h3{font-size:14px;margin:0 0 8px}.compare iframe{width:100%;height:65vh;border:none;background:white}.diff{padding:12px 18px}.diff pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fb;font-size:12px;padding:12px;border-radius:6px;max-height:260px;overflow:auto}.diff .add{color:#17613c}.diff .del{color:#a53232}
 [hidden]{display:none!important}@media(max-width:800px){main{display:flex;flex-direction:column;height:auto}.viewer{height:70vh;min-height:400px}.sidebar{border-left:0;border-top:1px solid var(--line)}header{padding:12px 15px}.canvas{padding:12px}.compare{grid-template-columns:1fr}.compare iframe{height:50vh}}
+.region.unverified{background:rgba(67,137,214,.11);outline:none}
+.region.unverified.hover{background:rgba(67,137,214,.24);outline:1px solid #4e8cd5}
+.region.unverified.selected{background:rgba(48,122,221,.27);outline:1px solid #2867c1}
+.fragment-list .unverified{background:white;color:#20334f;border-color:var(--line)}
+.fragment-list .selected{background:#e4efff;border-color:#5684bf}
 </style>
 </head>
 <body>
@@ -49,11 +61,11 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:0;max-width:96vw;
   <aside class="sidebar">
     <section>
       <h2>Новое замечание</h2>
-      <p class="muted">Нажмите на фрагменты конспекта. Все строки выбранного фрагмента выделяются вместе. Можно выбрать несколько фрагментов на разных страницах.</p>
-      <div class="legend"><span><i></i>Доступно для правки</span><span><i class="amber"></i>Только просмотр</span></div>
+      <p class="muted">Нажмите на фрагменты конспекта. Все строки выбранного фрагмента выделяются вместе. Можно выбрать любые фрагменты, в том числе на разных страницах.</p>
+      <div class="legend"><span><i></i>Доступные для выбора фрагменты</span></div>
       <div class="row between"><strong id="selectionCount">Выбрано: 0</strong><button id="clearSelection" disabled>Снять выбор</button></div>
       <div class="selected-list" id="selectedList"></div>
-      <details><summary class="muted" id="fragmentSummary">Все фрагменты страницы</summary><div id="fragmentList" class="fragment-list"></div></details>
+      <details open><summary class="muted" id="fragmentSummary">Все фрагменты страницы</summary><div id="fragmentList" class="fragment-list"></div></details>
       <form id="requestForm">
         <label for="signal">Источник замечания</label>
         <select id="signal"><option value="methodist">Методист</option><option value="student">Студент</option><option value="author">Автор</option></select>
@@ -154,7 +166,7 @@ function updateSelection(){
     $("selectedList").append(chip);
   }
   for(const item of $("overlay").children){
-    const chosen=state.selected.has(item.dataset.fid)&&!item.classList.contains("unverified");
+    const chosen=state.selected.has(item.dataset.fid);
     item.classList.toggle("selected",chosen);
     if(item.tagName==="BUTTON")item.setAttribute("aria-pressed",String(chosen));
   }
@@ -163,39 +175,36 @@ function updateSelection(){
   updateControls();
 }
 function selectFragment(id,page) {
+  showError("formError");
   if (state.selected.has(id)) state.selected.delete(id);
   else state.selected.set(id,page);
   updateSelection();
 }
 function drawRegions(data){
   $("overlay").replaceChildren();$("fragmentList").replaceChildren();
-  const verified=data.fragments.filter(f=>f.status==="verified").length;
-  $("fragmentSummary").textContent=`Все фрагменты страницы: ${data.fragments.length} · доступно ${verified}`;
+  $("fragmentSummary").textContent="Фрагменты страницы";
   for(const fragment of data.fragments){
-    const id=fragment.fragment_id, editable=fragment.status==="verified";
+    const id=fragment.fragment_id, verified=fragment.status==="verified";
     const row=document.createElement("button");
     row.type="button";row.dataset.fid=id;
-    row.className=editable?"":"unverified";
+    row.className=verified?"":"unverified";
     row.textContent=(fragment.text||id).slice(0,170);
     row.title=fragment.text||id;
     const note=document.createElement("small");note.className="muted";
-    note.textContent=editable?"Доступно для правки":fragment.rects.length?"Только просмотр · приблизительная область":"Только просмотр · координаты не найдены";
+    note.textContent=fragment.rects.length?"":"Выберите по тексту";
     row.append(note);
-    if(editable)row.onclick=()=>selectFragment(id,data.page);
-    else row.onclick=()=>{showError("formError","Эта область пока не прошла проверку привязки. Для правки выберите голубой фрагмент.");};
+    row.onclick=()=>selectFragment(id,data.page);
     $("fragmentList").append(row);
     fragment.rects.forEach((rect,index)=>{
       const [x0,y0,x1,y1]=rect;
       if(![x0,y0,x1,y1].every(Number.isFinite)||x1<=x0||y1<=y0) return;
-      const button=document.createElement(editable?"button":"div");
-      if(editable)button.type="button";
-      button.className=editable?"region":"region unverified";button.dataset.fid=id;
+      const button=document.createElement("button");
+      button.type="button";button.className=verified?"region":"region unverified";button.dataset.fid=id;
       button.style.left=`${100*x0/data.width}%`;
       button.style.top=`${100*y0/data.height}%`;
       button.style.width=`${100*(x1-x0)/data.width}%`;
       button.style.height=`${100*(y1-y0)/data.height}%`;
       button.title=id;button.setAttribute("aria-label",`Фрагмент ${id}`);
-      if(!editable){button.setAttribute("aria-hidden","true");$("overlay").append(button);return;}
       if(index>0) button.tabIndex=-1;
       const hover=on=>{for(const r of $("overlay").children)if(r.dataset.fid===id)r.classList.toggle("hover",on);};
       button.onmouseenter=()=>hover(true);button.onmouseleave=()=>hover(false);
@@ -224,7 +233,7 @@ async function loadPage(page){
     $("pageImage").src=img.src;
     $("paper").style.aspectRatio=`${data.width}/${data.height}`;
     state.pageData=data;drawRegions(data);$("paper").hidden=false;
-    $("pageInfo").textContent=`Фрагментов: ${data.fragments.length} · доступно: ${data.fragments.filter(f=>f.status==="verified").length}`;
+    $("pageInfo").textContent="";
     $("canvas").scrollTop=0;
     $("openPdf").href=`/api/versions/${version}/pdf#page=${page}`;$("openPdf").hidden=false;
   }catch(err){if(seq===state.pageSeq){showError("pageError",errorText(err));$("pageInfo").textContent="";}}
@@ -256,6 +265,14 @@ async function loadHistory(){
     }
   }catch(err){$("history").textContent=errorText(err);}
 }
+function renderCurrentMath() {
+  if (!window.MathJax?.startup?.promise) return;
+  window.MathJax.startup.promise.then(()=>{
+    const elements = ["explanation", "nextAction"].map($).filter(Boolean);
+    return window.MathJax.typesetPromise(elements);
+  }).catch(err=>console.warn("MathJax:",err));
+}
+window.renderCurrentMath=renderCurrentMath;
 function renderResult(data){
   state.result=data;state.working=isPending(data);
   const stale=data.base_version!==data.current_version;
@@ -265,9 +282,13 @@ function renderResult(data){
   $("resultStatus").className="badge "+(data.review_status==="approved"||data.approval_available?"good":data.job_status==="failed"?"bad":"");
   $("resultHint").hidden=true;$("resultBody").hidden=false;
   $("resultComment").textContent=`Версия ${data.base_version} · ${data.comment}`;
-  $("explanation").textContent=state.working?"Задание выполняется. Результат появится автоматически.":data.answer?.explanation||label(data.outcome);
-  $("nextAction").textContent=data.answer?.next_action||"";
-  $("sources").textContent=(data.answer?.sources||[]).map(s=>`${s.fragment_id} · v${s.document_version}`).join("\n");
+  if(window.MathJax?.typesetClear)window.MathJax.typesetClear([$("explanation"),$("nextAction")]);
+  const cited=data.answer?.sources||[];
+  const readable=(value)=>cited.reduce((str,ref,i)=>str.split(ref.fragment_id).join("["+String(i+1)+"]"),String(value||""));
+  $("explanation").textContent=state.working?"Задание выполняется. Результат появится автоматически.":readable(data.answer?.explanation)||label(data.outcome);
+  $("nextAction").textContent=readable(data.answer?.next_action);
+  renderCurrentMath();
+  $("sources").textContent=(data.answer?.sources||[]).map((s,i)=>`[${i+1}] ${s.fragment_id} · v${s.document_version}`).join("\n");
   $("sourceDetails").hidden=!$("sources").textContent;
   const metrics=[];
   if(data.elapsed_seconds!=null)metrics.push(`${Number(data.elapsed_seconds).toFixed(1)} с`);

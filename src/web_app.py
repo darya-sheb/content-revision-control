@@ -24,7 +24,7 @@ def target_pages(request_id: UUID):
             JOIN fragment_versions f
                 ON f.document_id=t.document_id AND f.document_version=t.base_version
                 AND f.fragment_id=t.fragment_id
-            WHERE t.request_id=%s AND t.document_id=%s AND f.mapping_status='verified'
+            WHERE t.request_id=%s AND t.document_id=%s
             ORDER BY page
         """, (request_id, DOCUMENT_ID)).fetchall()
     return {"pages": [row[0] for row in rows if row[0] is not None]}

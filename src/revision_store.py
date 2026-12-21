@@ -178,12 +178,17 @@ def import_result(connection, result_path):
         if {x["fragment_id"]: x["latex"] for x in request["targets"]} != {
                 x["fragment_id"]: x["latex"] for x in targets}:
             raise PatchError("Ответ модели относится к другому исходнику.")
-        verified_ids = {x[0] for x in connection.execute("""
-            SELECT fragment_id FROM fragment_versions WHERE document_id=%s AND document_version=%s
-            AND mapping_status='verified' AND fragment_id=ANY(%s::text[])
-        """, (*scope, ids))}
-        if verified_ids != set(ids):
-            raise PatchError("Часть целевых блоков не имеет проверенной привязки.")
+        stored = dict(connection.execute("""
+            SELECT fragment_id,mapping_status FROM fragment_versions
+            WHERE document_id=%s AND document_version=%s
+            AND fragment_id=ANY(%s::text[])
+        """, (*scope, ids)).fetchall())
+        if set(stored) != set(ids):
+            raise PatchError("Часть целевых блоков отсутствует в базовой версии.")
+        if outcome == "proposed_patch" and any(
+                stored.get(block["fragment_id"]) != "verified"
+                for block in answer["patch"]["blocks"]):
+            raise PatchError("Изменённый блок не имеет проверенной привязки.")
 
         technical = record["technical_status"]
         verified = outcome == "proposed_patch" and technical == "ok" and record["review_status"] == "verified_preview"

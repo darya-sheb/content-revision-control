@@ -189,6 +189,9 @@ def load_context(connection, scope, source_path, catalog, ranked, deadline):
     return result
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("context-retrieval")
 def collect_context(connection, scope, source_path, catalog, targets, comment, encoder, deadline):
     ids = [target["fragment_id"] for target in targets]
     links = explicit_links(catalog, targets)
@@ -213,6 +216,7 @@ def collect_context(connection, scope, source_path, catalog, targets, comment, e
     return load_context(connection, scope, source_path, catalog, ranked, deadline), truncated
 
 
+@traced("context-followup")
 def search_more(connection, scope, source_path, catalog, queries, excluded, encoder, deadline):
     """Один раунд: лучший новый ID на запрос, всего не более двух."""
     check_index(connection, scope, deadline)

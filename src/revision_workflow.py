@@ -15,6 +15,7 @@ from context_retrieval import search_more
 ENDPOINT = "https://business.glasna.ru/v1/responses"
 MODEL = "mistral-5-flash"
 INPUT_LIMIT = 4500
+INPUT_TOTAL_LIMIT = 9000
 OUTPUT_LIMIT = 5000
 TOKEN_RESERVE = 400
 BUILD_RESERVE = 20
@@ -105,16 +106,27 @@ def estimated_tokens(payload, tokenizer):
 
 
 def fit_context(config, scope, comment, targets, context, tokenizer, first=True,
-                output_limit=OUTPUT_LIMIT, retry=None, history=None):
+                output_limit=OUTPUT_LIMIT, retry=None, history=None,
+                remaining_input=INPUT_TOTAL_LIMIT):
     context = list(context)
     omitted = []
     retry = copy.deepcopy(retry)
+    limit = min(INPUT_LIMIT, remaining_input)
+
+    mandatory = make_payload(
+        config, scope, comment, targets, [], first,
+        output_limit, retry, history
+    )
+
+    if estimated_tokens(mandatory, tokenizer) > limit:
+        first = False
+        limit = remaining_input
     # Сначала удаляем старую выдачу, затем соседей, ссылки, допоиск.
     priority = {"retrieved": 0, "neighbor": 1, "reference": 2, "followup": 3}
     while True:
         payload = make_payload(config, scope, comment, targets, context, first, output_limit, retry, history)
         estimate = estimated_tokens(payload, tokenizer)
-        if estimate <= INPUT_LIMIT:
+        if estimate <= limit:
             return payload, context, estimate, omitted
         if not context:
             raise ValueError("Обязательный вход не помещается в оценочный бюджет. Сузьте область.")
@@ -144,6 +156,9 @@ def read_answer(response, payload, targets, context, first, version):
     return answer
 
 
+from telemetry import traced, generation, report_record, flush
+
+@generation
 def call_model(payload, key, timeout):
     request = Request(ENDPOINT, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                       headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
@@ -151,6 +166,7 @@ def call_model(payload, key, timeout):
         return json.load(response)
 
 
+@traced("orchestration")
 def run_revision(config, connection, scope, source_path, catalog, targets, comment,
                  context, encoder, key, deadline, record, save, target_only=False,
                  model_call=call_model, followup_search=search_more, tokenizer=None, history=None):
@@ -171,11 +187,17 @@ def run_revision(config, connection, scope, source_path, catalog, targets, comme
         first = attempt == 0 and not target_only
         try:
             payload, context, estimate, omitted = fit_context(
-                config, scope, comment, targets, context, tokenizer, first, output_left, retry, history
+                config, scope, comment, targets, context, tokenizer, first, output_left, retry, history,
+                remaining_input=INPUT_TOTAL_LIMIT - input_total,
             )
         except ValueError as error:
             return fail("input_budget", str(error))
-        step = {"attempt": attempt + 1, "request": payload,
+        first = "request_context" in payload["text"]["format"]["schema"]["properties"]["outcome"]["enum"]
+        input_cap = min(
+            INPUT_TOTAL_LIMIT - input_total,
+            INPUT_LIMIT if estimate <= INPUT_LIMIT else INPUT_TOTAL_LIMIT
+        )
+        step = {"attempt": attempt + 1, "request": payload, "input_cap": input_cap,
                 "estimated_input_tokens": estimate, "omitted_context_ids": omitted,
                 "context_ids": [item["fragment_id"] for item in context]}
         record["steps"].append(step)
@@ -209,13 +231,13 @@ def run_revision(config, connection, scope, source_path, catalog, targets, comme
         usage = response.get("usage") or {}
         inp, out = usage.get("input_tokens"), usage.get("output_tokens")
         if (type(inp) is not int or type(out) is not int
-                or inp < 0 or out < 0 or inp > INPUT_LIMIT or out > output_left):
+                or inp < 0 or out < 0 or inp > input_cap or out > output_left):
             return fail("token_budget", "Расход токенов неизвестен или превышает бюджет.")
         input_total += inp
         output_left -= out
         record["input_tokens"] = input_total
         record["output_tokens"] = OUTPUT_LIMIT - output_left
-        if input_total > 9000:
+        if input_total > INPUT_TOTAL_LIMIT:
             return fail("token_budget", "Исчерпан суммарный входной бюджет.")
         if response.get("status") != "completed":
             return fail("incomplete_response", "Модель не вернула завершённый ответ.")
@@ -226,7 +248,7 @@ def run_revision(config, connection, scope, source_path, catalog, targets, comme
             message = error.message if isinstance(error, ValidationError) else str(error)
             step["validation_error"] = message[:500]
             save()
-            if attempt == 1 or target_only:
+            if attempt == 1 or target_only or not first:
                 return fail("invalid_response", "Не удалось получить корректный структурированный ответ.")
             retry = {"kind": "format_error", "error": message[:500]}
             continue

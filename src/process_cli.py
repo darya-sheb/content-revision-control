@@ -92,7 +92,7 @@ def main():
             comment = request["change_request"]
         else:
             ids, comment = args.ids, args.comment
-        verify_selection(ids, mapping)
+        verify_selection(ids, mapping, require_verified=False)
         encoder = tokenizer = None
         if not args.replay:
             print("Загружаю E5.", flush=True)

@@ -65,6 +65,9 @@ def check_outside_pixels(before, after, rectangles=()):
     return True
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("pdf-verification")
 def verify_preview(source, entries, target_ids, blocks, preview, baseline_map):
     preview = Path(preview)
     base_tex = preview / "before/document.tex"

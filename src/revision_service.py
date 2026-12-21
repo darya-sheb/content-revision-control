@@ -36,14 +36,19 @@ def load_base(source, catalog, scope, baseline_dir, mapping_path):
     return mapping["fragments"]
 
 
-def verify_selection(ids, mapping):
+def verify_selection(ids, mapping, *, require_verified=True):
     if not ids or len(ids) != len(set(ids)):
         raise PatchError("Нужны уникальные ID подтверждённых фрагментов.")
     for fid in ids:
-        if fid not in mapping or mapping[fid]["status"] != "verified":
+        if fid not in mapping:
+            raise PatchError(f"Фрагмент {fid} не найден в базовой версии.")
+        if require_verified and mapping[fid]["status"] != "verified":
             raise PatchError(f"Фрагмент {fid} недоступен для правки: нет однозначной PDF-привязки.")
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("patch-validation")
 def finish_revision(record, source, catalog, targets, scope, mapping, baseline_dir,
                     output_dir, deadline, *, prepare=prepare_preview, verify=verify_preview):
     """Итоговая обработка одного ответа; ни исходник, ни БД не изменяются."""
@@ -58,7 +63,9 @@ def finish_revision(record, source, catalog, targets, scope, mapping, baseline_d
     started = monotonic()
     try:
         selection = [x["fragment_id"] for x in targets]
-        verify_selection(selection, mapping)
+        verify_selection(selection, mapping, require_verified=False)
+        changed = [x["fragment_id"] for x in answer["patch"]["blocks"]]
+        verify_selection(changed, mapping)
         request = json.loads(record["request"]["input"])
         if ((request["document_id"], request["document_version"]) != scope
                 or request["target_fragment_ids"] != selection

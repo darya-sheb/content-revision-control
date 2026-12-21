@@ -14,6 +14,9 @@ from revision_store import read_catalog, read_json, file_hash, copy_immutable
 from version_builder import rebuild_catalog, index_version
 
 
+from telemetry import traced, generation, report_record, flush
+
+@traced("review-publication")
 def decide(connection, revision_id, decision, comment=None):
     """Для локального MVP. Проверка прав пользователя будет на границе API."""
     if decision not in ("approve", "reject"):

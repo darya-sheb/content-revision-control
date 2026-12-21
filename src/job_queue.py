@@ -34,11 +34,11 @@ def enqueue(conn, doc, version, ids, comment, signal_type):
             SELECT f.fragment_id FROM fragment_versions f JOIN retrieval_fragments r
             USING(document_id, document_version, fragment_id)
             WHERE f.document_id=%s AND f.document_version=%s
-            AND f.mapping_status='verified' AND f.fragment_id=ANY(%s::text[])
+            AND f.fragment_id=ANY(%s::text[])
             ORDER BY r.order_index
         """, (doc, version, ids)).fetchall()
         if {r[0] for r in rows} != set(ids):
-            raise ValueError("Не все выбранные фрагменты доступны для правки.")
+            raise ValueError("Не все выбранные фрагменты найдены в текущей версии.")
         request_id, job_id = uuid4(), uuid4()
         conn.execute("""
             INSERT INTO change_requests(request_id,document_id,base_version,comment,review_status,signal_type)
