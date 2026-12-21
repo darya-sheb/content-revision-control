@@ -33,6 +33,7 @@ sudo apt-get install -y python3-venv latexmk texlive-latex-extra \
 
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install torch==2.7.1+cpu --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements-lock.txt
 ```
 

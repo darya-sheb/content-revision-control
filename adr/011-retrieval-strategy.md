@@ -23,6 +23,10 @@
 ## Решение
 
 Оставляем exact cosine в pgvector с E5-small; на holdout RRF не дал выигрыша, а на первых десяти хуже по полноте. HNSW не добавляем для малого корпуса; сравнения ANN не проводились. Время отдельных запусков зависит от прогрева, не сравниваем его между разными прогонами как строгий benchmark.
+Результаты экспериментов:
+[validation](../results/retrieval-bm25-rrf.json),
+[holdout](../results/retrieval-holdout.json),
+[взвешенный RRF](../results/retrieval-rrf-2to1.json).
 
 ## Последствия
 
