@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content Revision Control</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17243a;background:#f2f5fa;--blue:#235db5;--line:#dbe2ec;--muted:#65738a}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button,a,input,textarea,select{outline-offset:3px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:8px 13px;background:white;color:#20334f}button:hover:not(:disabled){border-color:#6992c8;background:#f2f7ff}button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.primary:hover:not(:disabled){background:#174984}
+a{color:var(--blue)}header{display:flex;align-items:center;gap:16px;justify-content:space-between;background:white;border-bottom:1px solid var(--line);padding:16px 24px}header h1{font-size:19px;margin:0;font-weight:650}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);height:calc(100dvh - 76px);min-height:480px}
+.viewer{min-width:0;display:flex;flex-direction:column;overflow:hidden}.toolbar{display:flex;align-items:center;gap:8px;padding:12px 18px;background:#f8faff;border-bottom:1px solid var(--line);flex-wrap:wrap}.toolbar input{width:63px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:7px}.toolbar .spacer{flex:1}
+.canvas{overflow:auto;flex:1;padding:24px;display:flex;align-items:flex-start;justify-content:center}.paper{position:relative;width:100%;max-width:920px;background:white;box-shadow:0 2px 16px #263e601c;flex:none}.paper img{width:100%;height:auto;display:block}.overlay{position:absolute;inset:0}
+.region{position:absolute;background:rgba(67,137,214,.11);border:0;border-radius:2px;padding:0;min-width:0;min-height:0;transition:background .08s}.region.unverified{background:rgba(214,155,46,.18);outline:1px dashed rgba(160,110,20,.45);pointer-events:none;z-index:0}.region:not(.unverified){z-index:1}.region.hover{background:rgba(67,137,214,.24);outline:1px solid #4e8cd5}.region.selected{background:rgba(48,122,221,.27);outline:1px solid #2867c1}.region:focus-visible{outline:2px solid #153f82;z-index:1}.paper .region:hover:not(:disabled){background:rgba(67,137,214,.24)}
+.sidebar{overflow:auto;background:#fff;border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:20px}
+section{padding-bottom:18px;border-bottom:1px solid var(--line)}section:last-child{border-bottom:0}h2{font-size:15px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:600;margin:10px 0 6px}
+textarea,select{width:100%;border:1px solid #cbd7e6;border-radius:7px;background:white;padding:9px;color:inherit}textarea{min-height:108px;resize:vertical}p{line-height:1.45}.muted{font-size:12px;color:var(--muted)}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.full{width:100%}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:7px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:#bad5f4}.legend i.amber{background:#f1d49a}.fragment-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto;margin-top:8px}.fragment-list button{text-align:left;font-size:12px;padding:7px;overflow-wrap:anywhere}.fragment-list .unverified{background:#fff9e9;color:#825c16;border-color:#ead6ad}.fragment-list .selected{background:#e4efff;border-color:#5684bf}.fragment-list .muted{display:block}.selected-list{display:flex;flex-wrap:wrap;gap:5px;max-height:124px;overflow:auto;margin:8px 0}.chip{font-size:11px;background:#ecf3fe;border-color:#c9daf4;padding:5px 7px;word-break:break-all}.badge{display:inline-block;font-size:12px;padding:5px 9px;border-radius:5px;background:#edf3fc;color:#234b80}.badge.good{background:#e8f6ee;color:#246840}.badge.bad{background:#fdf0ea;color:#963e29}
+.message{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a43b27;font-size:13px;white-space:pre-wrap}.answer{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.history{display:flex;flex-direction:column;gap:8px}.history button{text-align:left;padding:10px;display:block;overflow-wrap:anywhere}.history button small{display:block;margin-bottom:5px;color:var(--muted)}.history button.active{border-color:#5684bf;background:#f1f6fe}.history button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+dialog{border:1px solid var(--line);border-radius:10px;padding:0;max-width:96vw;width:1300px;max-height:94vh;overflow:auto;color:inherit}dialog::backdrop{background:#192c4e80}dialog header{position:sticky;top:0;z-index:1}.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#edf1f7}.compare h3{font-size:14px;margin:0 0 8px}.compare iframe{width:100%;height:65vh;border:none;background:white}.diff{padding:12px 18px}.diff pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fb;font-size:12px;padding:12px;border-radius:6px;max-height:260px;overflow:auto}.diff .add{color:#17613c}.diff .del{color:#a53232}
+[hidden]{display:none!important}@media(max-width:800px){main{display:flex;flex-direction:column;height:auto}.viewer{height:70vh;min-height:400px}.sidebar{border-left:0;border-top:1px solid var(--line)}header{padding:12px 15px}.canvas{padding:12px}.compare{grid-template-columns:1fr}.compare iframe{height:50vh}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Редактирование конспекта</h1><p id="documentInfo">Загрузка документа…</p></div>
+  <div class="row"><button id="versions">Версии и откат</button><button id="refresh">Обновить версию</button></div>
+</header>
+<main>
+  <div class="viewer">
+    <div class="toolbar">
+      <button id="prev" aria-label="Предыдущая страница">‹</button>
+      <input id="pageNumber" type="number" min="1" value="1" aria-label="Номер страницы">
+      <span id="pageTotal" class="muted">/ —</span>
+      <button id="next" aria-label="Следующая страница">›</button>
+      <span class="spacer"></span>
+      <span class="muted" id="pageInfo"></span>
+      <a id="openPdf" target="_blank" rel="noopener" hidden>PDF ↗</a>
+    </div>
+    <div class="canvas" id="canvas">
+      <div id="pageError" class="error" role="alert"></div>
+      <div class="paper" id="paper" hidden>
+        <img id="pageImage" alt="Страница конспекта">
+        <div class="overlay" id="overlay"></div>
+      </div>
+    </div>
+  </div>
+  <aside class="sidebar">
+    <section>
+      <h2>Новое замечание</h2>
+      <p class="muted">Нажмите на фрагменты конспекта. Все строки выбранного фрагмента выделяются вместе. Можно выбрать несколько фрагментов на разных страницах.</p>
+      <div class="legend"><span><i></i>Доступно для правки</span><span><i class="amber"></i>Только просмотр</span></div>
+      <div class="row between"><strong id="selectionCount">Выбрано: 0</strong><button id="clearSelection" disabled>Снять выбор</button></div>
+      <div class="selected-list" id="selectedList"></div>
+      <details><summary class="muted" id="fragmentSummary">Все фрагменты страницы</summary><div id="fragmentList" class="fragment-list"></div></details>
+      <form id="requestForm">
+        <label for="signal">Источник замечания</label>
+        <select id="signal"><option value="methodist">Методист</option><option value="student">Студент</option><option value="author">Автор</option></select>
+        <label for="comment">Замечание</label>
+        <textarea id="comment" maxlength="1000" required placeholder="Что нужно проверить или исправить?"></textarea>
+        <div class="muted" id="charCount">0 / 1000</div>
+        <button class="primary full" id="send" type="submit" disabled style="margin-top:12px">Обработать замечание</button>
+        <p id="formError" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section id="resultSection">
+      <div class="row between"><h2>Результат обработки</h2><span id="resultStatus" class="badge" hidden></span></div>
+      <p id="resultHint" class="muted">Отправьте замечание или откройте запрос из истории.</p>
+      <div id="resultBody" hidden>
+        <div id="resultComment" class="muted"></div>
+        <p class="answer" id="explanation"></p>
+        <p class="message" id="nextAction"></p>
+        <details id="sourceDetails" hidden><summary class="muted">Использованные фрагменты</summary><div class="message" id="sources"></div></details>
+        <p class="muted" id="metrics"></p>
+        <div id="reviewActions" hidden>
+          <button class="full" id="preview">Сравнить PDF до и после</button>
+          <label for="reviewComment">Комментарий к решению (необязательно)</label>
+          <textarea id="reviewComment" maxlength="1000" rows="2" style="min-height:60px"></textarea>
+          <div class="row" style="margin-top:10px"><button id="approve" class="primary">Approve</button><button id="reject">Reject</button><button id="requestChanges">Request changes</button></div>
+        </div>
+        <div id="clarifyActions" hidden>
+          <label for="clarification">Уточнение методиста</label>
+          <textarea id="clarification" maxlength="1000" placeholder="Ответьте на вопрос системы"></textarea>
+          <button id="clarify">Отправить уточнение</button>
+        </div>
+        <details id="attemptDetails" hidden><summary class="muted">Предыдущие обработки</summary><div id="attempts" class="history"></div></details>
+        <p id="resultError" class="error" role="alert" hidden></p>
+      </div>
+    </section>
+    <section>
+      <div class="row between"><h2>История замечаний</h2><button id="reloadHistory">↻</button></div>
+      <div id="history" class="history"><span class="muted">Загрузка…</span></div>
+    </section>
+  </aside>
+</main>
+<dialog id="versionDialog" style="width:560px">
+  <header><h1>Версии документа</h1><button id="closeVersions">Закрыть</button></header>
+  <div style="padding:20px">
+    <div id="versionList" class="history"></div>
+    <label for="rollbackTarget">Версия для восстановления</label>
+    <select id="rollbackTarget"></select>
+    <label for="rollbackReason">Причина отката</label>
+    <textarea id="rollbackReason" maxlength="1000" required></textarea>
+    <button id="rollback" class="primary" style="margin-top:12px">Восстановить как новую версию</button>
+    <p id="rollbackStatus" class="message" role="status"></p>
+  </div>
+</dialog>
+<dialog id="comparison">
+  <header><h1>Предпросмотр правки</h1><button id="closeComparison">Закрыть</button></header>
+  <div class="compare">
+    <div><h3>До · <a id="beforeLink" target="_blank" rel="noopener">Открыть PDF</a></h3><iframe id="beforePdf" title="PDF до правки"></iframe></div>
+    <div><h3>После · <a id="afterLink" target="_blank" rel="noopener">Открыть PDF</a></h3><iframe id="afterPdf" title="PDF после правки"></iframe></div>
+  </div>
+  <div class="diff"><h2>Изменения LaTeX</h2><pre id="diff">Загрузка…</pre></div>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = {doc:null,page:1,selected:new Map(),pageData:null,pageSeq:0,requestSeq:0,requestId:null,result:null,timer:null,working:false,reviewing:false,submitting:false,loadingDoc:false,reviewPage:null};
+const statusNames = {queued:"В очереди",running:"Обрабатывается",failed:"Технический отказ",completed:"Завершено",verified_preview:"Патч готов",approved:"Утверждено",rejected_by_methodist:"Отклонено",rejected:"Отклонено",technical_failure:"Технический отказ",needs_human_decision:"Нужно решение методиста",no_change:"Правка не нужна",proposed_patch:"Предложена правка",invalid_request:"Невалидный запрос"};
+const label = value => statusNames[value] || value || "—";
+const errorText = err => err instanceof Error ? err.message : String(err);
+const showError = (id,msg="") => {$(id).textContent=msg;$(id).hidden=!msg;};
+const isPending = data => ["queued","running"].includes(data.job_status);
+async function http(path,options={}) {
+  const response=await fetch(path,{cache:"no-store",...options});
+  if (!response.ok) {
+    let detail;
+    try {detail=(await response.json()).detail;} catch {}
+    throw new Error(typeof detail==="string"?detail:`HTTP ${response.status}`);
+  }
+  return response;
+}
+async function json(path,options={}) {return (await http(path,options)).json();}
+function updateControls(){
+  $("send").disabled=!state.doc||state.loadingDoc||state.submitting||state.reviewing||state.working||!state.selected.size||!$("comment").value.trim();
+  $("clearSelection").disabled=!state.selected.size;
+  $("approve").disabled=state.reviewing||state.submitting;
+  $("reject").disabled=state.reviewing||state.submitting;
+  $("requestChanges").disabled=state.reviewing||state.submitting||state.working;
+  $("clarify").disabled=state.reviewing||state.submitting||state.working;
+  $("versions").disabled=state.reviewing||state.submitting||!state.doc;
+  $("refresh").disabled=state.loadingDoc||state.reviewing;
+}
+function updateSelection(){
+  $("selectionCount").textContent=`Выбрано: ${state.selected.size}`;
+  $("selectedList").replaceChildren();
+  for(const [id,page] of state.selected){
+    const chip=document.createElement("button");
+    chip.className="chip";chip.type="button";chip.textContent=`стр. ${page} · ${id} ×`;
+    chip.title="Снять выбор фрагмента";
+    chip.onclick=()=>{state.selected.delete(id);updateSelection();};
+    $("selectedList").append(chip);
+  }
+  for(const item of $("overlay").children){
+    const chosen=state.selected.has(item.dataset.fid)&&!item.classList.contains("unverified");
+    item.classList.toggle("selected",chosen);
+    if(item.tagName==="BUTTON")item.setAttribute("aria-pressed",String(chosen));
+  }
+  for(const item of $("fragmentList").children)
+    item.classList.toggle("selected",state.selected.has(item.dataset.fid));
+  updateControls();
+}
+function selectFragment(id,page) {
+  if (state.selected.has(id)) state.selected.delete(id);
+  else state.selected.set(id,page);
+  updateSelection();
+}
+function drawRegions(data){
+  $("overlay").replaceChildren();$("fragmentList").replaceChildren();
+  const verified=data.fragments.filter(f=>f.status==="verified").length;
+  $("fragmentSummary").textContent=`Все фрагменты страницы: ${data.fragments.length} · доступно ${verified}`;
+  for(const fragment of data.fragments){
+    const id=fragment.fragment_id, editable=fragment.status==="verified";
+    const row=document.createElement("button");
+    row.type="button";row.dataset.fid=id;
+    row.className=editable?"":"unverified";
+    row.textContent=(fragment.text||id).slice(0,170);
+    row.title=fragment.text||id;
+    const note=document.createElement("small");note.className="muted";
+    note.textContent=editable?"Доступно для правки":fragment.rects.length?"Только просмотр · приблизительная область":"Только просмотр · координаты не найдены";
+    row.append(note);
+    if(editable)row.onclick=()=>selectFragment(id,data.page);
+    else row.onclick=()=>{showError("formError","Эта область пока не прошла проверку привязки. Для правки выберите голубой фрагмент.");};
+    $("fragmentList").append(row);
+    fragment.rects.forEach((rect,index)=>{
+      const [x0,y0,x1,y1]=rect;
+      if(![x0,y0,x1,y1].every(Number.isFinite)||x1<=x0||y1<=y0) return;
+      const button=document.createElement(editable?"button":"div");
+      if(editable)button.type="button";
+      button.className=editable?"region":"region unverified";button.dataset.fid=id;
+      button.style.left=`${100*x0/data.width}%`;
+      button.style.top=`${100*y0/data.height}%`;
+      button.style.width=`${100*(x1-x0)/data.width}%`;
+      button.style.height=`${100*(y1-y0)/data.height}%`;
+      button.title=id;button.setAttribute("aria-label",`Фрагмент ${id}`);
+      if(!editable){button.setAttribute("aria-hidden","true");$("overlay").append(button);return;}
+      if(index>0) button.tabIndex=-1;
+      const hover=on=>{for(const r of $("overlay").children)if(r.dataset.fid===id)r.classList.toggle("hover",on);};
+      button.onmouseenter=()=>hover(true);button.onmouseleave=()=>hover(false);
+      button.onclick=()=>selectFragment(id,data.page);
+      $("overlay").append(button);
+    });
+  }
+  updateSelection();
+}
+async function loadPage(page){
+  if(!state.doc)return;
+  page=Math.min(state.doc.page_count,Math.max(1,Math.trunc(Number(page)||1)));
+  const seq=++state.pageSeq, version=state.doc.current_version;
+  state.page=page;state.pageData=null;
+  $("pageNumber").value=page;$("pageTotal").textContent=`/ ${state.doc.page_count}`;
+  $("prev").disabled=page<=1;$("next").disabled=page>=state.doc.page_count;
+  $("pageInfo").textContent="Загрузка…";$("paper").hidden=true;$("overlay").replaceChildren();$("fragmentList").replaceChildren();showError("pageError");
+  const path=`/api/versions/${version}/pages/${page}`;
+  try {
+    const data=await json(path);
+    if(seq!==state.pageSeq)return;
+    // Привязка отображается только после загрузки изображения той же версии.
+    const img=new Image();img.src=path+"/image";
+    await img.decode();
+    if(seq!==state.pageSeq)return;
+    $("pageImage").src=img.src;
+    $("paper").style.aspectRatio=`${data.width}/${data.height}`;
+    state.pageData=data;drawRegions(data);$("paper").hidden=false;
+    $("pageInfo").textContent=`Фрагментов: ${data.fragments.length} · доступно: ${data.fragments.filter(f=>f.status==="verified").length}`;
+    $("canvas").scrollTop=0;
+    $("openPdf").href=`/api/versions/${version}/pdf#page=${page}`;$("openPdf").hidden=false;
+  }catch(err){if(seq===state.pageSeq){showError("pageError",errorText(err));$("pageInfo").textContent="";}}
+}
+async function loadDocument(){
+  state.loadingDoc=true;updateControls();
+  try{
+    const doc=await json("/api/document");
+    if(state.doc&&state.doc.current_version!==doc.current_version){state.selected.clear();updateSelection();}
+    state.doc=doc;$("documentInfo").textContent=`Версия ${doc.current_version} · ${doc.page_count} стр.`;
+    $("pageNumber").max=doc.page_count;
+    await loadPage(state.page);
+  }catch(err){showError("pageError",errorText(err));}
+  finally{state.loadingDoc=false;updateControls();}
+}
+async function loadHistory(){
+  try{
+    const list=await json("/api/requests");
+    $("history").replaceChildren();
+    if(!list.length){$("history").textContent="Запросов пока нет.";return;}
+    for(const item of list){
+      const button=document.createElement("button");button.type="button";
+      button.classList.toggle("active",item.request_id===state.requestId);
+      const info=document.createElement("small");info.textContent=`v${item.base_version} · ${label(item.review_status==="not_required"?item.outcome:item.review_status)} · ${new Date(item.created_at).toLocaleString("ru-RU")}`;
+      const comment=document.createElement("span");comment.textContent=item.comment;
+      button.append(info,comment);
+      button.onclick=()=>{if(!state.reviewing&&!state.submitting){state.reviewPage=null;openRequest(item.request_id);}};
+      $("history").append(button);
+    }
+  }catch(err){$("history").textContent=errorText(err);}
+}
+function renderResult(data){
+  state.result=data;state.working=isPending(data);
+  const stale=data.base_version!==data.current_version;
+  const status=state.working?data.job_status:(data.review_status==="not_required"?data.outcome:(data.review_status||data.outcome||data.job_status));
+  $("resultStatus").hidden=false;
+  $("resultStatus").textContent=label(status);
+  $("resultStatus").className="badge "+(data.review_status==="approved"||data.approval_available?"good":data.job_status==="failed"?"bad":"");
+  $("resultHint").hidden=true;$("resultBody").hidden=false;
+  $("resultComment").textContent=`Версия ${data.base_version} · ${data.comment}`;
+  $("explanation").textContent=state.working?"Задание выполняется. Результат появится автоматически.":data.answer?.explanation||label(data.outcome);
+  $("nextAction").textContent=data.answer?.next_action||"";
+  $("sources").textContent=(data.answer?.sources||[]).map(s=>`${s.fragment_id} · v${s.document_version}`).join("\n");
+  $("sourceDetails").hidden=!$("sources").textContent;
+  const metrics=[];
+  if(data.elapsed_seconds!=null)metrics.push(`${Number(data.elapsed_seconds).toFixed(1)} с`);
+  if(data.cost_rub!=null)metrics.push(`${Number(data.cost_rub).toFixed(3)} ₽`);
+  if(data.input_tokens!=null)metrics.push(`${data.input_tokens} входных токенов`);
+  if(data.output_tokens!=null)metrics.push(`${data.output_tokens} выходных токенов`);
+  $("metrics").textContent=metrics.join(" · ");
+  $("reviewActions").hidden=!data.approval_available;
+  $("clarifyActions").hidden=!data.clarification_available;
+  showError("resultError",stale&&data.review_status==="verified_preview"?"Базовая версия устарела. Создайте новое замечание к текущей версии.":"");
+  updateControls();
+}
+async function openRequest(id){
+  clearTimeout(state.timer);const seq=++state.requestSeq;
+  state.requestId=id;state.result=null;state.working=true;updateControls();
+  $("resultStatus").hidden=true;$("resultHint").hidden=false;$("resultHint").textContent="Загрузка результата…";$("resultBody").hidden=true;
+  $("reviewComment").value="";$("clarification").value="";$("attemptDetails").hidden=true;
+  async function poll(){
+    try{
+      const data=await json(`/api/requests/${id}`);
+      if(seq!==state.requestSeq)return;
+      renderResult(data);
+      if(isPending(data))state.timer=setTimeout(poll,1200);
+      else {await loadAttempts(id,seq);await loadHistory();if(state.doc&&state.doc.current_version!==data.current_version)await loadDocument();}
+    }catch(err){
+      if(seq!==state.requestSeq)return;
+      $("resultHint").hidden=false;$("resultHint").textContent=`Ошибка получения результата: ${errorText(err)}. Повторяем…`;
+      state.timer=setTimeout(poll,3000);
+    }
+  }
+  await poll();
+}
+$("requestForm").onsubmit=async event=>{
+  event.preventDefault();if($("send").disabled)return;
+  state.submitting=true;updateControls();showError("formError");
+  try{
+    const selection=[...state.selected.keys()];
+    state.reviewPage=[...state.selected.values()][0]||state.page;
+    const body={document_id:state.doc.document_id,base_version:state.doc.current_version,target_fragment_ids:selection,comment:$("comment").value.trim(),signal_type:$("signal").value};
+    const response=await json("/api/requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    state.selected.clear();$("comment").value="";$("charCount").textContent="0 / 1000";updateSelection();
+    await openRequest(response.request_id);await loadHistory();
+  }catch(err){showError("formError",errorText(err));}
+  finally{state.submitting=false;updateControls();}
+};
+$("preview").onclick=async()=>{
+  const data=state.result;if(!data?.approval_available)return;
+  const rev=data.revision_id;
+  let page=state.reviewPage||1;
+  try {
+    const target=await json(`/api/requests/${data.request_id}/target-pages`);
+    page=target.pages[0]||page;
+  }catch{}
+  if(state.result?.request_id!==data.request_id||!state.result?.approval_available)return;
+  const before=`/api/versions/${data.base_version}/pdf#page=${page}`,after=`/api/revisions/${rev}/pdf#page=${page}`;
+  $("beforePdf").src=before;$("afterPdf").src=after;$("beforeLink").href=before;$("afterLink").href=after;
+  $("diff").textContent="Загрузка…";$("comparison").showModal();
+  try{
+    const diff=await (await http(`/api/revisions/${rev}/diff`)).text();
+    $("diff").replaceChildren();
+    for(const line of diff.split("\n")){
+      const span=document.createElement("span");span.textContent=line+"\n";
+      if(line.startsWith("+"))span.className="add";if(line.startsWith("-"))span.className="del";
+      $("diff").append(span);
+    }
+  }catch(err){$("diff").textContent=errorText(err);}
+};
+$("closeComparison").onclick=()=>$("comparison").close();
+$("comparison").onclose=()=>{$("beforePdf").removeAttribute("src");$("afterPdf").removeAttribute("src");};
+async function review(decision){
+  const data=state.result;
+  if(state.reviewing||!data?.approval_available)return;
+  if(!confirm(decision==="approve"?"Утвердить правку и опубликовать новую версию?":"Отклонить правку?"))return;
+  state.reviewing=true;updateControls();showError("resultError");
+  $("resultStatus").textContent=decision==="approve"?"Готовим новую версию…":"Отклоняем…";
+  try{
+    await json(`/api/revisions/${data.revision_id}/review`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision,comment:$("reviewComment").value.trim()||null})});
+    await openRequest(data.request_id);await loadDocument();
+  }catch(err){renderResult(data);showError("resultError",errorText(err));}
+  finally{state.reviewing=false;updateControls();}
+}
+$("approve").onclick=()=>review("approve");$("reject").onclick=()=>review("reject");
+async function loadAttempts(id,seq){
+  try{
+    const rows=await json(`/api/requests/${id}/attempts`);
+    if(seq!==state.requestSeq)return;
+    $("attempts").replaceChildren();
+    $("attemptDetails").hidden=rows.length<2;
+    for(const [i,row] of rows.entries()){
+      const box=document.createElement("div");box.className="message";
+      const head=document.createElement("strong");
+      head.textContent=`Обработка ${i+1} · ${label(row.outcome||row.status)}`;
+      const content=document.createElement("p");
+      content.textContent=[row.kind==="request_changes"?"Request changes":row.kind==="clarification"?"Уточнение":"",row.comment,row.explanation].filter(Boolean).join("\n");
+      box.append(head,content);
+      if(row.revision_id&&["superseded","approved","verified_preview"].includes(row.revision_status)){
+        const link=document.createElement("a");link.href=`/api/revisions/${row.revision_id}/pdf`;
+        link.target="_blank";link.rel="noopener";link.textContent="PDF предложения";box.append(link);
+        const diff=document.createElement("a");diff.href=`/api/revisions/${row.revision_id}/diff`;
+        diff.target="_blank";diff.rel="noopener";diff.textContent=" · Diff";box.append(diff);
+      }
+      $("attempts").append(box);
+    }
+  }catch(err){if(seq===state.requestSeq)showError("resultError",errorText(err));}
+}
+async function followup(kind){
+  const data=state.result;
+  if(!data||state.reviewing||state.submitting||state.working)return;
+  if(kind==="request_changes"?!data.approval_available:!data.clarification_available)return;
+  const comment=$(kind==="request_changes"?"reviewComment":"clarification").value.trim();
+  if(!comment){showError("resultError","Введите комментарий к доработке или уточнение.");return;}
+  state.submitting=true;updateControls();showError("resultError");
+  try{
+    await json(`/api/requests/${data.request_id}/followup`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_job_id:data.job_id,kind,comment})});
+    await openRequest(data.request_id);await loadHistory();
+  }catch(err){showError("resultError",errorText(err));}
+  finally{state.submitting=false;updateControls();}
+}
+$("requestChanges").onclick=()=>followup("request_changes");
+$("clarify").onclick=()=>followup("clarification");
+async function loadVersions(){
+  $("versionList").replaceChildren();$("rollbackTarget").replaceChildren();
+  $("rollback").disabled=true;$("rollbackStatus").textContent="Загрузка…";
+  try{
+    const rows=await json("/api/versions");
+    for(const item of rows){
+      const line=document.createElement("div");line.className="message";
+      const current=item.version===state.doc.current_version;
+      line.textContent=`Версия ${item.version}${current?" (текущая)":""}${item.restored_version?" · восстановлена v"+item.restored_version:""} · ${new Date(item.created_at).toLocaleString("ru-RU")}${item.comment?"\n"+item.comment:""}`;
+      const link=document.createElement("a");link.textContent=" PDF";link.href=`/api/versions/${item.version}/pdf`;link.target="_blank";link.rel="noopener";
+      line.append(link);$("versionList").append(line);
+      if(item.version<state.doc.current_version){
+        const option=document.createElement("option");option.value=item.version;option.textContent=`Версия ${item.version}`;$("rollbackTarget").append(option);
+      }
+    }
+    $("rollback").disabled=!$("rollbackTarget").options.length;
+    $("rollbackStatus").textContent="";
+  }catch(err){$("rollbackStatus").textContent=errorText(err);}
+}
+$("versions").onclick=()=>{$("versionDialog").showModal();loadVersions();};
+$("closeVersions").onclick=()=>{if(!state.reviewing)$("versionDialog").close();};
+$("versionDialog").oncancel=e=>{if(state.reviewing)e.preventDefault();};
+$("rollback").onclick=async()=>{
+  if(state.reviewing||!state.doc)return;
+  const target=Number($("rollbackTarget").value),comment=$("rollbackReason").value.trim();
+  if(!target||!comment){$("rollbackStatus").textContent="Выберите версию и укажите причину.";return;}
+  if(!confirm(`Восстановить версию ${target} как новую текущую версию?`))return;
+  state.reviewing=true;updateControls();$("rollback").disabled=true;$("closeVersions").disabled=true;
+  $("rollbackStatus").textContent="Готовим новую версию…";
+  try{
+    const response=await json("/api/versions/rollback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_version:state.doc.current_version,target_version:target,comment})});
+    await loadDocument();if(state.requestId)await openRequest(state.requestId);
+    $("rollbackReason").value="";await loadVersions();
+    $("rollbackStatus").textContent=`Версия ${response.current_version} готова. Восстановлено содержимое версии ${response.restored_version}.`;
+  }catch(err){$("rollbackStatus").textContent=errorText(err);$("rollback").disabled=false;}
+  finally{state.reviewing=false;$("closeVersions").disabled=false;updateControls();}
+};
+$("comment").oninput=()=>{$("charCount").textContent=`${$("comment").value.length} / 1000`;updateControls();};
+$("clearSelection").onclick=()=>{state.selected.clear();updateSelection();};
+$("prev").onclick=()=>loadPage(state.page-1);$("next").onclick=()=>loadPage(state.page+1);
+$("pageNumber").onchange=()=>loadPage($("pageNumber").value);
+$("pageNumber").onkeydown=event=>{if(event.key==="Enter"){$("pageNumber").blur();}};
+$("refresh").onclick=()=>{loadDocument();if(state.requestId&&!state.submitting&&!state.reviewing)openRequest(state.requestId);};
+$("reloadHistory").onclick=loadHistory;
+loadDocument();loadHistory();
+</script>
+</body>
+</html>

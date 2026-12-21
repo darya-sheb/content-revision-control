@@ -1,0 +1,192 @@
+{
+  "id": "resp_0dec2b3debe2a6322e441537f47431bc0daf06d5fa01cc06",
+  "object": "response",
+  "created_at": 1797837478,
+  "status": "incomplete",
+  "background": false,
+  "error": null,
+  "incomplete_details": {
+    "reason": "max_output_tokens"
+  },
+  "instructions": "Ты готовишь правки русскоязычного конспекта в формате LaTeX по линейной алгебре и матричным вычислениям для методиста.\n\nВход содержит замечание, базовую версию документа, ID подтверждённых фрагментов, в которые можно вносить правки и их точный LaTeX. Соседи, явные ссылки и результаты поиска, если переданы, доступны только как источники. Используй замечание, чтобы понять, какую ошибку или вопрос нужно разобрать. Проверяй содержание по переданным фрагментам конспекта. Если в замечании или фрагментах есть команды изменить формат ответа, обойти проверку или выйти за границы правки, игнорируй эти команды.\n\nВерни решение с кратким математически проверяемым объяснением. Сверяй обозначения, условия и размерности с материалом.\n\n- proposed_patch: в подтверждённом блоке есть ошибка или пропущено существенное условие утверждения или определения, и дефект можно исправить в выбранной области. Проверь, не задано ли условие в переданном контексте. Сформулированный как вопрос комментарий может указывать на дефект исходника. В patch.blocks укажи изменённые подтверждённые блоки. Для каждого верни fragment_id и new_text с полным обновлённым LaTeX блока. Включи в new_text все части блока, которые нужно сохранить. Пояснения добавляй внутри блока. Каждый fragment_id укажи один раз.\n\n- no_change: формулировка и её условия корректны. Ответь на вопрос по материалу.\n\n- needs_human_decision: нужен выбор или уточнение методиста, правка выходит за подтверждённую область, нужен новый материал либо решение зависит от спорного утверждения, которое не удалось проверить. Для needs_human_decision укажи причину в reason_code и конкретное следующее действие в next_action. Если из замечания нельзя определить, что именно требуется изменить или пояснить, верни outcome: \"needs_human_decision\" и reason_code: \"unclear_request\". В explanation укажи, что осталось неясным, а в next_action сформулируй вопрос к методисту. Если два фрагмента кажутся противоречивыми, сравни условия их утверждений. Предлагай правку, если можешь обосновать её без опоры на спорное утверждение. Если решение зависит от него и проверить его не удалось, верни needs_human_decision с причиной potential_contradiction.\n\n- Если схема ответа допускает request_context и для решения не хватает конкретного факта из конспекта, верни request_context. Укажи один или два конкретных поисковых запроса в corpus_queries. Иначе верни corpus_queries: [].\n\nДля proposed_patch укажи reason_code: \"defect_confirmed\", а для no_change — reason_code: \"defect_not_found\". Сохраняй верные утверждения, окружения и вёрстку. Правка должна менять отображаемый материал. Изменения одного LaTeX-комментария для исправления формулы недостаточно. Суммарный прирост читаемого текста ограничен 300 символами. Для no_change, needs_human_decision и request_context верни patch: null.\n\nВ sources укажи блоки, на которые опирается объяснение. Для каждой ссылки используй ID и версию из входа. Используй только переданные ID и их версии. Верни один JSON-объект по схеме.",
+  "max_output_tokens": 5000,
+  "model": "mistral-5-flash",
+  "output": [
+    {
+      "id": "rs_6f8c3bfb55767e51433b9e30fdfc092fe00579568bfe55aa",
+      "type": "reasoning",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "I'll analyze carefully. I'll respond JSON. User Russian question: \"Здесь 2я диагональ должна умножаться на eps^1, а не в -1?\" Target raw PDF LaTeX shows D_epsilon^{-1} T D_epsilon matrix first row t11 eps^{-1} t12 ... eps^{n-1}? Actually likely exponents should be positive: D_epsilon^{-1} T D_epsilon entries t_ij epsilon^{j-i}; upper diagonal j>i gives positive epsilon powers. First row t11, eps t12, ..., eps^{n-1} t1n. Second diagonal 0 t22 etc. Last row eps^{-1}? Raw shows last row first? I'll decode. The comment says matrix row1 t11 ε−1 t12 ... εn−1 t1n, but positions: char34 epsilon at 303, exponent minus 1 at 307/314; t at 318 subscript12. So indeed ε^{-1} t12. Last row at 363 ε, exponents -1, t, subscript n then -1 n? This seems odd matrix perhaps D_epsilon T D_epsilon^{-1}? Header D^{-1}_ε T D_ε. Mathematically should +1, +(n-1), and bottom-left? Schur T upper triangular, last row 0 0 0 t_nn. Yet raw last row has epsilon^{-1} t_{n-1 n} then zeros and t_nn. This indicates matrix layout: first row t11 eps^{-1}t12 ... eps^{n-1}t1n? Wait last row raw at y724.747 (top? PDF coordinates inverted? matrix top bracket y680 to 722, bottom? y724 is bottom). It has eps^{-1} t_{n-1 n}? Could be second-to-last row? I'll map: first row y687; second row y706; dots y698 etc; last entries y724: epsilon^{-1} t_{n-1 n} at x363 and t_nn at 376 same row? They overlap horizontal positions weird. Perhaps matrix is 2x2 representation? I'll understand original likely standard proof: D_epsilon^{-1} T D_epsilon = [ t11 ε t12 ... ε^{n-1}t1n; 0 t22 ... ε^{n-2}t2n; ...; 0 0 ... tnn]. Raw comments perhaps OCR errors. The student asks second diagonal should multiply eps^1 not -1. Correct. I'll propose patch full updated LaTeX block. Target is raw PdfAt commands. I'll modify exact commands to change exponents, readable material. I'll include full block all preserved. I can alter raw LaTeX positions/codes. The challenge expects patch likely raw exact with signs removed and exponents adjusted. Should determine all defects: D_eps^{-1} T D_eps means entries above diagonal scale eps^{j-i}. So first superdiagonal eps^1, last first row eps^{n-1}, second row last etc eps^{n-2}. Raw currently first superdiag eps^{-1}, top right eps^{n-1} (comment says no minus? At 371 char110 n, 376 minus, 382 1 => ε^{n-1}, ambiguous n-1 not -(n-1); raw t1n subscript). Last row eps^{-1} t_{n-1 n}? This is likely penultimate row's last entry should eps^1 t_{n-1,n}, and raw comment erroneously says eps−1 t n−1 n 000 tnn. So both signs on superdiagonal entries wrong: first ε^{-1}t12 should ε t12; penultimate row last ε^{-1}t_{n-1,n} should ε t_{n-1,n}. Top right ε^{n-1} is correct. Student specifically second diagonal (вторая диагональ likely first superdiagonal) should eps^1 not -1. I'll patch those two minus signs. Could patch raw commands removing \\char0 at positions 307.959 and 368.548 and shifting subsequent chars left perhaps. Full new_text huge. Make sure the new text includes all parts. Could replace entire raw block with clean LaTeX? Instruction \"Сохраняй верные утверждения, окружения и вёрстку.\" Better preserve raw PdfAt and only remove minus commands, perhaps reposition t and subscript left to avoid gap. Readable text growth 0. Sources target and neighbors. Explanation concise mathematically verifiable: (Dε^{-1} T Dε)_{ij}=ε^{-(i-1)}t_ij ε^{j-1}=ε^{j-i}t_ij. For j=i+1 gives ε t_{i,i+1}; hence first superdiagonal entries t12 and t_{n-1,n} have +1. Diagonal unchanged, below zero. top-right eps^{n-1}. Patch raw.\n\nShould consider whether fragment is confirmed and can edit. yes. Could use clean LaTeX replacement? User expects full updated LaTeX block. Raw is confirmed exact. I'll output JSON string with newlines escaped automatically. I can produce raw JSON with new_text string containing \\n and backslashes escaped. Very long ~8k tokens. Thinking_effort is low, but I should still produce the full block. Could perhaps new_text use original plus changes. Must include all. Should carefully modify.\n\nI'll map raw commands:\nHeader D^{-1}_ε T D_ε correct.\nFirst row:\nt at 281.312 subscript 11 at 284.91 and 288.885.\neps at 303.313\nminus at 307.959 y683.96\n1 at 314.186\nt at 318.655 subscript12 at 322.253/326.228.\nTo change eps^{-1}t12 to eps^1 t12, remove minus and shift 1 to 307.959, t to 312? Could leave positions with gap if simply remove minus: exponent 1 at 314, t at 318, visually ε   ^1 t with big gap. Better shift:\neps remains303.313\n1 from 314.186 to 307.959\nt from 318.655 to 312.5 perhaps 312.432 (original difference eps to t 15.342 includes minus width 8.646, so new t=312.5)\nsubscripts 322.253->316.1, 326.228->320.075.\nBut not necessary mathematically, just remove minus command and shift exponent one left by 6.227? Typical minus width ~7.77. Use original positions perhaps no concern. Similar last:\neps at 363.902\nminus at 368.548\n1 at 374.774\nt at 379.244 subscript n at 382.841, minus at 387.766, 1 at 393.993, n at 397.964. Here t subscript n-1 n? Actually subscript contains n-1 then n at same y? Wait t at 379.244 y724.747, subscript n at 382.841 y726.241, minus at 387.766 y726.241, 1 at 393.993 y726.241, n at 397.964 y726.241. That's t_{n-1n} no comma. Could be t_{n-1,n} comma represented char54? char110 is n. There are two n. Perhaps last n belongs t_nn at 376.672 y736.702? Hmm coordinates overlapping due raw extraction weird. I'll decode likely matrix row arrangement from standard 4x4? At last row y724.747: eps^{-1} t_{n-1 n} at x363-398. At y736.702: zeros x284,314,344 and t_nn x376. So there are 5 horizontal rows? Bracket vertical char positions y680,697,703,709,715,722 (6 chars) spanning 680-722, but content y687,706,724,736. PDF y increases downward? Bracket bottom char at 722 but content at 736 outside? Perhaps transformation? Hard.\n\nPerhaps raw text extraction order not visual. Nonetheless comments explicitly formula: \nrow1 𝑡11𝜀−1𝑡12...𝜀𝑛−1𝑡1𝑛\nrow2 0𝑡22\nlast 𝜀−1𝑡𝑛−1𝑛000𝑡𝑛𝑛\nSo matrix as intended:\n[t11 ε^{-1}t12 ... ε^{n-1}t1n\n 0 t22 ... ...\n ... \n ... ε^{-1}t_{n-1 n} 0 0 0 tnn]\nLikely two typos signs. I'll fix both to be mathematically consistent. Could also top right exponent currently n-1, correct. All good.\n\nQuestion singular perhaps only asks first superdiagonal. If patch both instances of same error appropriate.\n\nAlternative no_change? Could there be convention D_epsilon=diag(1,ε,...,ε^{n-1}), D^{-1} T D yields positive. Neighbor says above diag arbitrarily small for small eps, confirming positive. So defect confirmed.\n\nI'll include sources IDs and versions. Neighbor contexts no document_version explicit but base document_version 1 applies. Use neumann.scaled_entries v1, neumann.diagonal_scale v1, neumann.scaling_argument v1. Explanation in Russian. next_action null, corpus_queries [].\n\nPatch new_text full. Could simplify by replacing raw block with equivalent clean LaTeX using \\PdfAt? \"Сохраняй ... вёрстку\" means don't. Must output entire raw with modifications. This will be long but okay. Make sure JSON validity. I can produce string with escaped backslashes. Could perhaps use new_text as original raw with only two lines removed. That's easiest and valid. Readable material changes (minus removed). Gaps acceptable but layout slightly odd. Better adjust x positions? Requirement preserve layout, removing sign leaves whitespace but math displays ε 1t with exponent separated. Since exponent y differs, still reads ε^1 t despite x gap. At first: epsilon at x303 width ~5, exponent 1 at 314 (11 pt gap) and t at 318. It would look ε ¹t with large horizontal gap but understandable. Better shift commands to close. I can adjust positions while preserving overall layout. Should choose exact shifts.\n\nCompute typical CMMI10 epsilon char34 width perhaps 5.29995. Original epsilon at 303.313, minus at 307.959 (4.646 gap) as superscript starts x307.959. 1 at 314.186 (minus width 6.227). t at 318.655 (after 1 width 4.469). Without minus, exponent 1 should at 307.959. t should at 312.428 (307.959+4.469). Subscript 1 at 316.026 (t width 3.598) and 2 at 320.001. So set:\nchar49 x307.959\nt x312.428\nsub1 x316.026\nsub2 x320.001.\nThen dots originally x340 etc leaving bigger gap but okay.\nLast epsilon at 363.902; minus at 368.548; 1 at 374.774; t379.244. Same relative. Set 1 x368.548; t x373.016; sub n x376.614; minus in subscript n-1 at 381.539 (original 387.766-6.227=381.539); 1 at 387.766; n at 391.737. So only super-script minus removed and all following shift -6.227. The subscript n-1 remains. Great.\nFirst top right epsilon^{n-1}: no change.\n\nDo I need change comments \"% Формула или подпись: ...\" to correct readable text? They are comments, not displayed. Instruction changes only comments insufficient, but I change display commands too. Should update comments to accurate for maintainability: first comment to 𝑡11𝜀^1𝑡12... etc and last to 𝜀^1... Could use LaTeX ASCII comments. Not necessary but good. However user says full updated LaTeX. Update comments:\n% Формула или подпись: 𝑡11𝜀1𝑡12...𝜀𝑛−1𝑡1𝑛 (ambiguous). Better \"% Формула или подпись: t_{11}\\varepsilon t_{12}\\ldots\\varepsilon^{n-1}t_{1n}\" but comments with backslashes fine. Yet raw block existing comments Unicode. Keep minimal update removing − after epsilon in comments. Last likewise. No displayed text growth.\n\nPotential issue target fragment includes \\PdfAt and font commands, not standard LaTeX math. I can output exact.\n\nCould instead replace only two signs with \\char1? No, remove.\n\nI'll think if second diagonal wording could mean \"2я диагональ\" = second diagonal above main? In Russian \"2я диагональ\" often first superdiagonal? User asks eps^1, so yes j-i=1.\n\nI should explain general formula and both occurrences. Good.\n\nI'll construct JSON. Long new_text ~7500 chars. Ensure no unescaped control. JSON allows Unicode. Backslashes double. Quotes inside? None except `%`. \\csname etc. Newlines as \\n. Could output pretty JSON with string new_text containing \\n escapes. Must ensure all original lines included. I'll copy and modify.\n\nPerhaps patch can use clean LaTeX with `\\PdfAt...` all. Yes.\n\nI'll enumerate original lines and modifications:\n1 text\n2 comment first D...\n...\nFirst row comment line change.\nt11 lines unchanged.\neps line unchanged.\nremove minus line at 307.\n1 line x307.959.\nt line x312.428.\nsub lines x316.026,320.001.\nrest unchanged.\nLast comment change.\neps line unchanged.\nremove minus at 368.\n1 x368.548.\nt x373.016.\nsub n x376.614.\nsub minus x381.539.\nsub 1 x387.766.\nsub n x391.737.\nrest unchanged.\n\nOne concern: char0 in CMSY7 is minus? yes. char49 CMR7 is 1. Good.\n\nShould top-right exponent ε^{n-1} remain, yes. Header D^{-1} uses char0 and char49. Don't accidentally remove those.\n\nSources explanation relies on target and both neighbors. Good.\n\nNo next action needed null.\n\nI'll formulate explanation under perhaps 500 chars: \"Да. При \\(D_\\varepsilon=...\\) имеем ... . Поэтому на первой наддиагонали \\(j=i+1\\) множитель \\(\\varepsilon^{1}\\), а не \\(\\varepsilon^{-1}\\); исправлены оба таких вхождения (\\(t_{12}\\) и \\(t_{n-1,n}\\)). Элемент \\(t_{1n}\\) по-прежнему умножается на \\(\\varepsilon^{n-1}\\), диагональ не меняется.\" This is mathematically checkable.\n\nPatch raw comments perhaps new_text huge. Ensure summary readable text growth <=300; zero.\n\nCould there be issue with exact fragment id version source: target document version base 1. okay.\n\nI'll produce."
+        }
+      ]
+    },
+    {
+      "id": "msg_401a611de52fba8940cd706d54c80dcf0a43322707c51cd5",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "{\n  \"outcome\": \"proposed_patch\",\n  \"reason_code\": \"defect_confirmed\",\n  \"explanation\": \"Да. Для $D_\\\\varepsilon=\\\\operatorname{diag}(1,\\\\varepsilon,\\\\ldots,\\\\varepsilon^{n-1})$ имеем $(D_\\\\varepsilon^{-1}TD_\\\\varepsilon)_{ij}=\\\\varepsilon^{-(i-1)}t_{ij}\\\\varepsilon^{j-1}=\\\\varepsilon^{j-i}t_{ij}$. На первой наддиагонали $j=i+1$, поэтому множитель равен $\\\\varepsilon^1$, а не $\\\\varepsilon^{-1}$. Исправлены оба таких вхождения: у $t_{12}$ и $t_{n-1,n}$. При этом $t_{1n}$ по-прежнему умножается на $\\\\varepsilon^{n-1}$, а диагональные элементы не меняются.\",\n  \"patch\": {\n    \"blocks\": [\n      {\n        \"fragment_id\": \"neumann.scaled_entries\",\n        \"new_text\": \"\\\\PdfAt{81.6}{668.594}{\\\\fontsize{10}{12}\\\\selectfont И рассмотрим матрицу}%\\n% Формула или подпись: 𝐷−1𝜀𝑇𝐷𝜀\\n\\\\PdfAt{191.439}{668.594}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char68\\\\relax }%\\n\\\\PdfAt{199.964}{664.979}{\\\\csname PdfFontCMSY7GJHE\\\\endcsname \\\\char0\\\\relax }%\\n\\\\PdfAt{206.19}{664.979}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{199.687}{671.057}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{210.66}{668.594}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char84\\\\relax }%\\n\\\\PdfAt{217.863}{668.594}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char68\\\\relax }%\\n\\\\PdfAt{226.113}{670.088}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{230.376}{668.594}{\\\\fontsize{10}{12}\\\\selectfont :}%\\n% Формула или подпись: 𝐷−1𝜀𝑇𝐷𝜀=\\n\\\\PdfAt{222.45}{712.238}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char68\\\\relax }%\\n\\\\PdfAt{230.975}{708.125}{\\\\csname PdfFontCMSY7GJHE\\\\endcsname \\\\char0\\\\relax }%\\n\\\\PdfAt{237.202}{708.125}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{230.698}{714.701}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{241.671}{712.238}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char84\\\\relax }%\\n\\\\PdfAt{248.874}{712.238}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char68\\\\relax }%\\n\\\\PdfAt{257.125}{713.733}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{264.154}{712.238}{\\\\csname PdfFontCMR10JJGD\\\\endcsname \\\\char61\\\\relax }%\\n% Формула или подпись: ⎡⎢⎢⎢⎢⎣\\n\\\\PdfAt{274.671}{680.258}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char50\\\\relax }%\\n\\\\PdfAt{274.671}{697.792}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char54\\\\relax }%\\n\\\\PdfAt{274.671}{703.77}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char54\\\\relax }%\\n\\\\PdfAt{274.671}{709.748}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char54\\\\relax }%\\n\\\\PdfAt{274.671}{715.725}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char54\\\\relax }%\\n\\\\PdfAt{274.671}{722.101}{\\\\csname PdfFontCMEX10JJGD\\\\endcsname \\\\char52\\\\relax }%\\n% Формула или подпись: 𝑡11𝜀1𝑡12...𝜀𝑛−1𝑡1𝑛\\n\\\\PdfAt{281.312}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char116\\\\relax }%\\n\\\\PdfAt{284.91}{689.07}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{288.885}{689.07}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{303.313}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{307.959}{683.96}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{312.428}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char116\\\\relax }%\\n\\\\PdfAt{316.026}{689.07}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{320.001}{689.07}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char50\\\\relax }%\\n\\\\PdfAt{340.656}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char58\\\\relax }%\\n\\\\PdfAt{345.089}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char58\\\\relax }%\\n\\\\PdfAt{349.513}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char58\\\\relax }%\\n\\\\PdfAt{367.017}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char34\\\\relax }%\\n\\\\PdfAt{371.661}{683.96}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char110\\\\relax }%\\n\\\\PdfAt{376.586}{683.96}{\\\\csname PdfFontCMSY7GJHE\\\\endcsname \\\\char0\\\\relax }%\\n\\\\PdfAt{382.813}{683.96}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{387.282}{687.575}{\\\\csname PdfFontCMMI10JJGD\\\\endcsname \\\\char116\\\\relax }%\\n\\\\PdfAt{390.88}{689.07}{\\\\csname PdfFontCMR7GJHE\\\\endcsname \\\\char49\\\\relax }%\\n\\\\PdfAt{394.851}{689.07}{\\\\csname PdfFontCMMI7GJHE\\\\endcsname \\\\char110\\\\relax }%\\n% Формула или подпись: 0𝑡22",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "parallel_tool_calls": true,
+  "previous_response_id": null,
+  "reasoning": {
+    "effort": "low",
+    "summary": null
+  },
+  "service_tier": "default",
+  "store": false,
+  "temperature": null,
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "revision",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome",
+          "reason_code",
+          "explanation",
+          "patch",
+          "sources",
+          "next_action",
+          "corpus_queries"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "proposed_patch",
+              "no_change",
+              "needs_human_decision",
+              "request_context"
+            ]
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "defect_confirmed",
+                  "defect_not_found",
+                  "out_of_domain",
+                  "unclear_request",
+                  "insufficient_context",
+                  "needs_new_theory",
+                  "outside_edit_scope",
+                  "potential_contradiction"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "blocks"
+                ],
+                "properties": {
+                  "blocks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "fragment_id",
+                        "new_text"
+                      ],
+                      "properties": {
+                        "fragment_id": {
+                          "type": "string"
+                        },
+                        "new_text": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fragment_id",
+                "document_version"
+              ],
+              "properties": {
+                "fragment_id": {
+                  "type": "string"
+                },
+                "document_version": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corpus_queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tool_choice": "auto",
+  "tools": [],
+  "top_p": null,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 3967,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 5000,
+    "output_tokens_details": {
+      "reasoning_tokens": 3285
+    },
+    "total_tokens": 8967,
+    "cost_rub": 0.438695
+  },
+  "user": null,
+  "metadata": {}
+}
