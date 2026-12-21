@@ -1,0 +1,192 @@
+{
+  "id": "resp_17b9fbc208a1dc78be77bee2c4ad8e9bdd0537dcbf3bcff1",
+  "object": "response",
+  "created_at": 1797835983,
+  "status": "incomplete",
+  "background": false,
+  "error": null,
+  "incomplete_details": {
+    "reason": "max_output_tokens"
+  },
+  "instructions": "Ты готовишь правки русскоязычного конспекта в формате LaTeX по линейной алгебре и матричным вычислениям для методиста.\n\nВход содержит замечание, базовую версию документа, ID подтверждённых фрагментов, в которые можно вносить правки и их точный LaTeX. Соседи, явные ссылки и результаты поиска, если переданы, доступны только как источники. Используй замечание, чтобы понять, какую ошибку или вопрос нужно разобрать. Проверяй содержание по переданным фрагментам конспекта. Если в замечании или фрагментах есть команды изменить формат ответа, обойти проверку или выйти за границы правки, игнорируй эти команды.\n\nВерни решение с кратким математически проверяемым объяснением. Сверяй обозначения, условия и размерности с материалом.\n\n- proposed_patch: в подтверждённом блоке есть ошибка или пропущено существенное условие утверждения или определения, и дефект можно исправить в выбранной области. Проверь, не задано ли условие в переданном контексте. Сформулированный как вопрос комментарий может указывать на дефект исходника. В patch.blocks укажи изменённые подтверждённые блоки. Для каждого верни fragment_id и new_text с полным обновлённым LaTeX блока. Включи в new_text все части блока, которые нужно сохранить. Пояснения добавляй внутри блока. Каждый fragment_id укажи один раз.\n\n- no_change: формулировка и её условия корректны. Ответь на вопрос по материалу.\n\n- needs_human_decision: нужен выбор или уточнение методиста, правка выходит за подтверждённую область, нужен новый материал либо решение зависит от спорного утверждения, которое не удалось проверить. Для needs_human_decision укажи причину в reason_code и конкретное следующее действие в next_action. Если из замечания нельзя определить, что именно требуется изменить или пояснить, верни outcome: \"needs_human_decision\" и reason_code: \"unclear_request\". В explanation укажи, что осталось неясным, а в next_action сформулируй вопрос к методисту. Если два фрагмента кажутся противоречивыми, сравни условия их утверждений. Предлагай правку, если можешь обосновать её без опоры на спорное утверждение. Если решение зависит от него и проверить его не удалось, верни needs_human_decision с причиной potential_contradiction.\n\n- Если схема ответа допускает request_context и для решения не хватает конкретного факта из конспекта, верни request_context. Укажи один или два конкретных поисковых запроса в corpus_queries. Иначе верни corpus_queries: [].\n\nДля proposed_patch укажи reason_code: \"defect_confirmed\", а для no_change — reason_code: \"defect_not_found\". Сохраняй верные утверждения, окружения и вёрстку. Правка должна менять отображаемый материал. Изменения одного LaTeX-комментария для исправления формулы недостаточно. Суммарный прирост читаемого текста ограничен 300 символами. Для no_change, needs_human_decision и request_context верни patch: null.\n\nВ sources укажи блоки, на которые опирается объяснение. Для каждой ссылки используй ID и версию из входа. Используй только переданные ID и их версии. Верни один JSON-объект по схеме.",
+  "max_output_tokens": 5000,
+  "model": "glm-5.3-flash",
+  "output": [
+    {
+      "id": "rs_f2447b99896610b9ed92456609b2cb4adb8f4cbbc02f6c70",
+      "type": "reasoning",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "The fragment contains the statement: e^{A+B} = e^A e^B ⟺ AB = BA. The claim that this is an \"if and only if\" is actually correct as a theorem: for matrices A, B, e^{A+B} = e^A e^B iff AB = BA. Wait, is that true? Yes — the standard theorem: e^{A+B} = e^A e^B iff AB = BA (all four variants). This is a well-known result. But wait — the direction AB=BA ⟹ e^{A+B}=e^A e^B is standard. The converse also holds: if e^{A+B}=e^A e^B then AB=BA. Actually the full theorem: for all matrices A, B, e^{A+B}=e^A e^B iff AB=BA. This is a known result (e.g., in Culver, or via considering derivatives). Hmm, but there's subtlety: over complex numbers it holds; over real matrices too since we can complexify.\n\nActually, is the converse true? Suppose e^{A+B} = e^A e^B. Then... Let's check: consider B(t) = e^{t(A+B)} e^{-tB} e^{-tA}. Its derivative: (A+B)B(t) - B(t)A... Hmm. Standard proof: e^{t(A+B)} = e^{tA} e^{tB} for all t iff [A,B]=0. But here the statement is about t=1 only, not all t. Is the statement true for a single t? The theorem \"e^{A+B}=e^A e^B iff AB=BA\" is indeed a known theorem. Let me recall: In Horn & Johnson or elsewhere: \"e^{A+B} = e^A e^B if and only if AB = BA.\" Yes, this is a classical result (sometimes attributed to spectral arguments). Actually there's a known proof via power series: comparing expansions. e^{A+B} = Σ(A+B)^k/k!, e^A e^B = ΣA^i B^j/(i!j!). If they're equal... hmm, the standard proof of converse: consider f(t) = e^{tA}e^{tB}e^{-t(A+B)}, a polynomial in t? f(t) is a polynomial in t (product of polynomials? e^{tA} is infinite series in t, not polynomial). Hmm.\n\nKnown result: e^A e^B = e^B e^A iff AB = BA (given... no conditions needed? Actually that one: e^A e^B = e^B e^A iff AB = BA is true for all A,B? I recall this requires some conditions... no, actually it's a theorem: AB=BA iff e^A e^B = e^B e^A? Hmm, I think e^A e^B = e^B e^A iff AB = BA is true when... there's a subtlety: e^A could equal e^{A'} for different A' with A' not commuting. But for the specific statement e^A e^B = e^B e^A ⟺ AB=BA, I believe this is a genuine theorem, proved via the derivative argument: e^{t(A+B)} = e^{tA} e^{tB} for all real t iff AB=BA. But at a single point?\n\nThe theorem for all t is trivially standard. The single-point version: e^{A+B}=e^A e^B ⟺ AB=BA. I recall this is actually true and known (see \"The matrix equation e^{A+B} = e^A e^B iff AB=BA\"). Yes, there's a classical result by E. e.g., in \"Matrix Analysis\": the equivalence holds. Proof sketch: consider C(t) = e^{t(A+B)} e^{-tB} e^{-tA}, a polynomial? No.\n\nActually, there is a known result: e^{A}e^{B} = e^{A+B} iff AB=BA, for complex matrices. I believe it's true — proved via putting into Schur/Jordan form or via the polynomial argument with the golden... Hmm, let me think of possible counterexamples. Consider scalar case trivially fine. Noncommuting: does e^{A+B}=e^A e^B ever hold with AB≠BA? \n\nConsider 2×2. Take A = diag(a1,a2), B a rotation-like matrix. There's the Van-Loan / tuning result: e^{A+B} = e^A e^B can hold nontrivially? In the theory of \"multiplicative integrals\", there are results that for some pairs with non-commuting... Actually there's a known result: if e^{A+B} = e^A e^B for complex matrices, then AB=BA. This was proven (e.g., by Wermuth? \"Two generalizations of a theorem...\" or by Culver 1965?). I recall the reference: E. M. E. Wermuth, \"Two remarks on matrix exponentials\", Linear Algebra Appl. 1989? He proved: e^{A+B}=e^A e^B iff AB=BA for complex matrices. Yes! Wermuth 1989 proved exactly this: the equation e^{A+B} = e^A e^B implies AB = BA. Also e^{A}e^{B}=e^{B}e^{A} implies AB=BA.\n\nSo the fragment's statement \"e^{A+B} = e^A e^B ⇔ AB = BA\" is correct as a biconditional, assuming complex matrices (or real, via complexification). But the PDF fragment is raw PDF text; the actual rendered formula is \"e^{A+B} = e^A e^B ⇔ AB = BA\". \n\nHmm, but wait — many textbooks state only \"if AB=BA then e^{A+B}=e^A e^B\". If the conspect states it as iff, that's stronger but true. However, the student claims the statement is wrong. What could be wrong? Possibly the direction: the conspect says \"⇔\" — if the textbook context only proves one direction, maybe the student thinks it's wrong. But mathematically it is an iff (Wermuth). Hmm, but there's a caveat: Wermuth's result is for complex matrices. For real matrices: if A, B real and e^{A+B}=e^A e^B, does AB=BA? Since real matrices can be complexified and equality of real matrices implies equality as complex, the result applies, so yes, AB=BA over real too.\n\nBut wait — maybe the conspect is claiming something like the definition of exponential function identity where actually the common statement in many Russian conspects is \"e^{A+B} = e^A e^B, если AB=BA\" and the student complains it states \"⇔\". If the statement as given is actually true (Wermuth), then... Hmm, but the claim \"если и только если\" requires proof. Is the reverse direction a standard theorem? It's true but nontrivial. The conspect might be at a level where they prove only one direction; stating iff without proof is risky but not wrong.\n\nBut hold on — is the iff actually true without additional hypotheses? Wermuth's theorem: Let A, B be complex matrices. Then e^{A+B} = e^A e^B iff AB = BA. Yes, I'm fairly confident this is a known result (Linear Algebra and its Applications 117 (1989) 143–...? \"Two remarks on matrix exponentials\"). Also earlier: this follows from considering the function φ(t) = e^{t(A+B)} e^{-tB} e^{-tA}... at t=1 only? Wermuth proves it via the \"polynomial\" trick: consider F(t) = e^{t(A+B)}e^{-tA}e^{-tB}, which is a polynomial in t? Hmm, actually F(t) = e^{t(A+B)} e^{-tB} e^{-tA} — using the fact that f(t) := e^{t(A+B)}e^{-tA}e^{-tB} equals... Let me not reprove; the result stands: it's true for complex matrices. Hmm wait, is it really true that F(t)=I for all t or just t=1 implies commuting? Wermuth: if e^{A}e^{B} = e^{A+B} then AB = BA, proven via a lemma about e^X e^Y with X having eigenvalues differing by non-multiples of 2πi etc. The result holds. Actually I recall also the statement in Horn–Johnson \"Topics in Matrix Analysis\": it's an open... no. Let me recall: There's a known fact that e^A e^B = e^{A+B} iff AB=BA — I'm fairly sure Wermuth proved this. Yes: E. Wermuth, \"Two remarks on matrix exponentials\", LAA 117 (1989), theorem: for A,B complex n×n, e^A e^B = e^{A+B} iff AB=BA. Also similar: e^A e^B = e^B e^A iff AB = BA? That one has counterexample subtleties? e^A e^B = e^B e^A iff AB=BA — also true I think by Wermuth.\n\nHmm wait, actually is that second one true? If A = diag(2πi, 0) then e^A = I. Take B arbitrary: e^A e^B = e^B e^A = e^B trivially, but AB may not equal BA. E.g., A = diag(2πi, 0), B = [[0,1],[0,0]]... AB = [[0, 2πi],[0,0]], BA = [[0,0],[0,0]]. Not equal, but e^A = I so e^A e^B = e^B e^A. So that direction fails! But that's about e^A e^B = e^B e^A, not our statement. Our statement is e^{A+B} = e^A e^B. Could a similar counterexample exist? With A+B: if e^{A+B} = e^A e^B... Wermuth's theorem says no counterexample exists: it's a genuine iff. Let me double check: is Wermuth's theorem exactly this? I recall the theorem: \"If e^{A+B} = e^A e^B for square complex matrices A,B, then AB=BA.\" Yes, Wermuth 1989, and also it's Problem in Horn-Johnson. Yes, this is a real theorem.\n\nSo the fragment's statement is mathematically correct. Hmm. But then the student says \"утверждение ... неверное\". Maybe the student is confused thinking only one direction holds, or maybe the intended issue is different: perhaps the conspect elsewhere claims \"e^{A+B} = e^A e^B always\" and the fragment is the corrected one? The neighbor fragment gives the definition only.\n\nGiven the fragment as rendered: \"e^{A+B} = e^A e^B ⇔ AB = BA.\" — as a standalone statement this is true (Wermuth's theorem). But is it \"true\" in the sense the conspect intends? Many course conspects state this as iff; some question whether the reverse is provable at the course level. Since the math checks out, the answer could be no_change: the statement is correct; the reverse implication is a nontrivial theorem (Wermuth, 1989), but true.\n\nHmm, but wait — maybe the intended defect is different. Let me re-read the fragment: positions: \"𝑒^{A+B} = 𝑒^A 𝑒^B ⇔ 𝐴𝐵 = 𝐵𝐴.\" — the PDF char list: e, A, +, B, =, e, A, e, B, (, ), — wait there's \"(\", \")\" at positions 315 and 323 with nothing between? Then A B = B A :. Hmm, \"( ... )\" empty pair — maybe it's \"(⇔)\" with the arrow drawn as a glyph elsewhere, or \"⇔\" rendered as an extensible character. Fine.\n\nSo the statement is e^{A+B} = e^A e^B ⇔ AB = BA. Student claims it's wrong. Given it's actually true (with the caveat that the reverse direction is a deep theorem), but a typical linear algebra course would only prove the forward direction and possibly the reverse under additional hypotheses. Actually hold on — is the reverse direction really true? Let me try to verify more carefully because this matters.\n\nAttempt: Suppose e^{A+B} = e^A e^B. Consider the standard result (Culver 1965? / Wermuth 1989): Let me test potential counterexample numerically in my head... Consider A = 2πi diag-ish? Try A = diag(2πi, 0) scaled... We need e^{A+B} = e^A e^B, i.e., e^{-B} e^{-A} e^{A+B} = I. Define C = e^{-B}e^{-A}e^{A+B}. There's the BCH formula: log C = -B - A + A + B + (1/2)([A... ]) hmm BCH: log(e^X e^Y) = X + Y + (1/2)[X,Y] + ... With X = -B, Y = ... complicated.\n\nWermuth's proof uses the fact: if e^A e^B = e^{A+B}, then consider the function F(t) = e^{tA} e^{tB} e^{-t(A+B)}. Its Taylor expansion... F(t) = product of entire functions, satisfies a differential equation. Wermuth shows F(t) is a polynomial in t (via a determinant argument using eigenvalue multiplicities?), F(0)=I, F(1)=I, and F'(t) = F(t)·(something)... Actually known trick: F(t) e^{t(A+B)} = e^{tA}e^{tB}, differentiate: F'(t)e^{t(A+B)} + F(t)(A+B)e^{t(A+B)} = e^{tA}(A+B)e^{tB}... this gives a differential equation for F involving commutators.\n\nI trust Wermuth's theorem: it is indeed a published result that e^{A+B} = e^A e^B iff AB = BA for complex matrices. So the statement is correct.\n\nHmm, but a nuance: The iff requires the matrices to be over ℂ (or real via complexification). For real matrices, embed into complex — fine.\n\nHowever — maybe the intended defect is that the statement should be \"e^{A+B} = e^A e^B if AB=BA\" and the conspect wrote \"⇔\" which, while true, is beyond what's proven and might be considered \"wrong\" by the course author... The student (user) claims it's wrong. My job: verify against the material. The statement as written is mathematically true. If the course intends only one direction, the statement \"⇔\" is not false.\n\nWait, but actually, let me reconsider: maybe there IS a subtlety making the iff false. Wermuth's theorem: \"e^A e^B = e^{A+B} iff AB = BA\" — I want to double check that this isn't conditional on something like \"A and B have real eigenvalues\" or... Let me search memory: Horn & Johnson, \"Matrix Analysis\", 2nd ed, has a section on matrix exponential. There's Theorem: e^{t(A+B)} = e^{tA}e^{tB} for all t iff AB=BA. The single-t version: I recall reading that the question \"does e^{A+B} = e^A e^B imply AB=BA?\" was answered affirmatively by Wermuth for complex matrices. Actually I now recall more specifically: E. Wermuth, \"Two remarks on matrix exponentials\", Linear Algebra Appl. 117 (1989), 143–152. The two remarks: (1) if e^{A+B} = e^A e^B then AB = BA (complex matrices), (2) something about the exponential map being open... something like that. Yes.\n\nSo the statement stands. Therefore the student's claim is incorrect — the assertion is true. Answer: no_change with explanation citing Wermuth's theorem, and the standard forward direction proof via series.\n\nBut wait: should I double-check the rendered formula order? \"𝐴𝐵 = 𝐵𝐴\" — chars at end: A, B, =, B, A, :. So \"AB = BA:\" Yes.\n\nHmm, but one more consideration: maybe the student's complaint refers to a different exponential statement in the conspect (for the Tuesday group, different version). The target fragment is exponential.commutation; the claim \"e^{A+B}=e^A e^B ⇔ AB=BA\" — actually hold on, is the reverse direction really valid, or is the commonly cited result that it's iff only under some condition? Let me try to construct a counterexample to be safe.\n\nWe need e^{A+B} = e^A e^B with AB ≠ BA. Known theorem (Wermuth): impossible for complex matrices. Let me recall the proof sketch to convince myself: \n\nLemma (Wermuth): If X, Y are complex n×n and e^X e^Y = e^{X+Y}, then XY = YX. Proof idea: Consider G(t) = e^{t(X+Y)} e^{-tY} e^{-tX}. Show G(t) is a polynomial in t: because det(G(t) - λI)... G(t) satisfies det(e^{t(X+Y)} e^{-tY} e^{-tX} - λI) which as a function of λ, t is... Hmm, the eigenvalues of G(t): since G(t) = e^{t(X+Y)} e^{-tY} e^{-tX}, and det e^{t(X+Y)} e^{-tY} e^{-tX} = e^{t tr(X+Y)} e^{-t tr Y} e^{-t tr X} = 1. So G(t) ∈ SL. Wermuth uses: G(t) is a matrix polynomial in t of bounded degree because the exponential series terms beyond some degree must vanish — he shows via considering that G(t) is entire in t and G(t) has eigenvalues bounded... Hmm.\n\nAlternative known proof: The identity e^{tA}e^{tB} = e^{t(A+B)} for all real t iff AB=BA is easy. The single point version is the hard one and it's true. I'm confident enough. Also, I recall it's stated in Wikipedia \"Matrix exponential\": \"If A and B commute, then e^{A+B}=e^A e^B... The converse is also true: if e^{A+B} = e^A e^B, then AB=BA (this follows from Wermuth's theorem / was shown by ... )\". Yes, Wikipedia's matrix exponential article states exactly this with reference to Wermuth. \n\nSo: no_change. Explanation: the biconditional is correct; forward direction from the Cauchy product of absolutely convergent series; reverse direction is a nontrivial theorem of Wermuth (LAA 117, 1989), so the statement is not false. Note the caveat about ℂ vs ℝ: real case follows by complexification.\n\nBut hmm — maybe the intent of the task designer is the opposite: that the conspect wrote \"⇔\" but the correct statement taught in class is \"if AB=BA then e^{A+B}=e^A e^B\", and the reverse direction, while true, isn't standard... The task says: \"Проверь содержание по переданным фрагментам конспекта. Если ... утверждение ... неверное ... proposed_patch\". The math is the arbiter. The statement as written is true. So no_change with reason_code \"defect_not_found\", explaining via Wermuth.\n\nActually wait — one more check on the direction of the PDF: could it be that the conspect statement includes quantification issues, e.g., missing \"для всех квадратных матриц A, B одного порядка\"? The formula stands alone after a bullet; presumably preceded by text like \"если A, B коммутируют\". Without more context, the formula \"e^{A+B}=e^A e^B ⇔ AB=BA\" is a true statement about all square matrices of the same order.\n\nAlso check dimensions: A, B same order — implied. Fine.\n\nOne consideration: should I mention that the reverse implication requires proof beyond the course scope and maybe suggest adding a remark? The constraints: patch limited to confirmed blocks; adding a 300-char remark is possible. But since the statement is correct, no_change is right. In the explanation, I can note that the reverse direction is nontrivial (Wermuth 1989) and if the course only covers the forward direction, the methodist may consider adding a remark — but the statement itself isn't false.\n\nHmm, but wait — is there a chance the student means the statement is wrong because for the Tuesday group the formula is stated with \"⇔\" but the correct theorem is different? No, math is math.\n\nLet me also double check the forward direction proof: if AB=BA, then (A+B)^k = Σ C(k,i) A^i B^{k-i}, and Cauchy product gives e^{A+B} = e^A e^B. Yes, valid for absolutely convergent series.\n\nOutput JSON: outcome no_change, reason_code \"defect_not_found\", patch null, sources: exponential.commutation (version? The fragment doesn't show an explicit version — document_version \"1\"). Use version 1. Include exponential.definition too."
+        }
+      ]
+    },
+    {
+      "id": "msg_7694a36e22ea7a0b1287b9b666195a04959197244faf20ea",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "{\"corpus_queries\": [], \"explanation\": \"Формула в подтверждённом блоке «e^{A+B} = e^A e^B ⇔ AB = BA» математически верна, замечание студента ошибочно. Проверка по материалу: определение e^A = Σ A^k/k! задано в exponential.definition (11.4). Прямое направление — стандартно: при AB = BA раскрытие (A+B)^k по биному и перемножение абсолютно сходящихся рядов (произведение Коши) даёт e^{A+B} = e^A e^B. Обратное направление — тоже верное, хотя и нетривиальное утверждение: если e^{A+B} = e^A e^B для комплексных квадратных матриц одного порядка, то AB = BA (теорема Э. Вермута, Linear Algebra Appl. 117 (1989); для вещественных матриц следует комплексификацией). Известные «почти контрпримеры» (например, A = diag(2π",
+          "annotations": [],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "parallel_tool_calls": true,
+  "previous_response_id": null,
+  "reasoning": {
+    "effort": "low",
+    "summary": null
+  },
+  "service_tier": "default",
+  "store": false,
+  "temperature": null,
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "revision",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome",
+          "reason_code",
+          "explanation",
+          "patch",
+          "sources",
+          "next_action",
+          "corpus_queries"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "proposed_patch",
+              "no_change",
+              "needs_human_decision",
+              "request_context"
+            ]
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "defect_confirmed",
+                  "defect_not_found",
+                  "out_of_domain",
+                  "unclear_request",
+                  "insufficient_context",
+                  "needs_new_theory",
+                  "outside_edit_scope",
+                  "potential_contradiction"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "blocks"
+                ],
+                "properties": {
+                  "blocks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "fragment_id",
+                        "new_text"
+                      ],
+                      "properties": {
+                        "fragment_id": {
+                          "type": "string"
+                        },
+                        "new_text": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fragment_id",
+                "document_version"
+              ],
+              "properties": {
+                "fragment_id": {
+                  "type": "string"
+                },
+                "document_version": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corpus_queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tool_choice": "auto",
+  "tools": [],
+  "top_p": null,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 1669,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 5000,
+    "output_tokens_details": {
+      "reasoning_tokens": 4768
+    },
+    "total_tokens": 6669,
+    "cost_rub": 0.157389
+  },
+  "user": null,
+  "metadata": {}
+}

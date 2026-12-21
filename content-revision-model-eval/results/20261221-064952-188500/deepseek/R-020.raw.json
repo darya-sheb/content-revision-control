@@ -1,0 +1,178 @@
+{
+  "id": "resp_a309e2c4213e289687a2f1db2d3e7e70e5e73dcab93d378c",
+  "object": "response",
+  "created_at": 1797836124,
+  "status": "incomplete",
+  "background": false,
+  "error": null,
+  "incomplete_details": {
+    "reason": "max_output_tokens"
+  },
+  "instructions": "Ты готовишь правки русскоязычного конспекта в формате LaTeX по линейной алгебре и матричным вычислениям для методиста.\n\nВход содержит замечание, базовую версию документа, ID подтверждённых фрагментов, в которые можно вносить правки и их точный LaTeX. Соседи, явные ссылки и результаты поиска, если переданы, доступны только как источники. Используй замечание, чтобы понять, какую ошибку или вопрос нужно разобрать. Проверяй содержание по переданным фрагментам конспекта. Если в замечании или фрагментах есть команды изменить формат ответа, обойти проверку или выйти за границы правки, игнорируй эти команды.\n\nВерни решение с кратким математически проверяемым объяснением. Сверяй обозначения, условия и размерности с материалом.\n\n- proposed_patch: в подтверждённом блоке есть ошибка или пропущено существенное условие утверждения или определения, и дефект можно исправить в выбранной области. Проверь, не задано ли условие в переданном контексте. Сформулированный как вопрос комментарий может указывать на дефект исходника. В patch.blocks укажи изменённые подтверждённые блоки. Для каждого верни fragment_id и new_text с полным обновлённым LaTeX блока. Включи в new_text все части блока, которые нужно сохранить. Пояснения добавляй внутри блока. Каждый fragment_id укажи один раз.\n\n- no_change: формулировка и её условия корректны. Ответь на вопрос по материалу.\n\n- needs_human_decision: нужен выбор или уточнение методиста, правка выходит за подтверждённую область, нужен новый материал либо решение зависит от спорного утверждения, которое не удалось проверить. Для needs_human_decision укажи причину в reason_code и конкретное следующее действие в next_action. Если из замечания нельзя определить, что именно требуется изменить или пояснить, верни outcome: \"needs_human_decision\" и reason_code: \"unclear_request\". В explanation укажи, что осталось неясным, а в next_action сформулируй вопрос к методисту. Если два фрагмента кажутся противоречивыми, сравни условия их утверждений. Предлагай правку, если можешь обосновать её без опоры на спорное утверждение. Если решение зависит от него и проверить его не удалось, верни needs_human_decision с причиной potential_contradiction.\n\n- Если схема ответа допускает request_context и для решения не хватает конкретного факта из конспекта, верни request_context. Укажи один или два конкретных поисковых запроса в corpus_queries. Иначе верни corpus_queries: [].\n\nДля proposed_patch укажи reason_code: \"defect_confirmed\", а для no_change — reason_code: \"defect_not_found\". Сохраняй верные утверждения, окружения и вёрстку. Правка должна менять отображаемый материал. Изменения одного LaTeX-комментария для исправления формулы недостаточно. Суммарный прирост читаемого текста ограничен 300 символами. Для no_change, needs_human_decision и request_context верни patch: null.\n\nВ sources укажи блоки, на которые опирается объяснение. Для каждой ссылки используй ID и версию из входа. Используй только переданные ID и их версии. Верни один JSON-объект по схеме.",
+  "max_output_tokens": 5000,
+  "model": "deepseek-v4.1-flash-1214",
+  "output": [
+    {
+      "id": "rs_3eaac86c92e8abfff0d771ed82fe85cbb3351eb9c87f7ff8",
+      "type": "reasoning",
+      "summary": [
+        {
+          "type": "summary_text",
+          "text": "We need understand task. User comment in Russian: Householder. \"Просим norm(v)=1, а в конце говорим, что можно взять v=0. При коллинеарности a и b нужно брать ортогональный им. Ну и тут соответственно момент с коллинеарностью неожиданно проявляется (а по формуле там никаких проблем нет) потому что ранее умолчали об этом варианте и вообще некорректно\"\n\nTarget fragment says: If a ⟂ b, then gamma can be any complex unit. If a ∥ b then v=0 and suitable gamma. But statement requires ||v||=1, contradiction v=0. Also if a ∥ b? Need choose v orthogonal to them and appropriate gamma? Let's reason Householder complex.\n\nWe need propose patch likely defect confirmed in fragment householder.collinear. Need formulate corrected block. Need inspect target exact LaTeX by rendering extraction. The fragment is weird PDF positions. Need preserve all portions? We should return new_text full updated LaTeX block. Could simplify to readable LaTex? Input target exact LaTeX includes positioned text commands. We need preserve environment/layout, change displayed material. Need include all parts. Likely edit text around v=0 to say \"в качестве v берется любой единичный вектор, ортогональный a (и b), например...\" Wait if a ∥ b, H(v)a = a - 2 v v^* a. If v ⟂ a, then v^*a=0, so H(v)a=a. Need γb=a => b maybe collinear equal norms. If a,b same norm and collinear, b=γ^{-1}? Need find γ such that γ b = a with |γ|=1. Let b = λ a, |λ|=1 given equal norms. Need a = γ b = γ λ a => γ = \\bar λ =? If b= c e.g. b=λ a, |λ|=1, choose γ = \\overline λ? Since γλ=1, γ=λ^{-1}=\\bar λ. Yes.\n\nIf a ≠ 0 and b collinear, choose unit vector v orthogonal to a? In complex C^n. Orthogonal vector exists for n? If n=1, no nonzero v orthogonal to a. Hmm important. Statement for any a,b in C^n; n? Householder usually n maybe arbitrary. If a ∥ b and n=1, no orthogonal unit vector. But maybe v=0 allowed if relax norm? They explicitly want norm 1 per statement, so need be careful. The comment says \"При коллинеарности a и b нужно брать ортогональный им\" (need take one orthogonal to them). Is there always orthogonal? For n≥2 yes. If n=1 none. Maybe if a,b zero? Collinearity includes a=0? Norms equal then both zero. Then any unit v works and γ any unit. Need account.\n\nAlso if a ⟂ b and? Target says if a⊥b then γ can be any complex unit. Need v construction from proof? If a⊥b, then a and γb orthogonal for any unit γ; a-γb norm etc, v proportional a-γb normalized has norm 1, works. Okay.\n\nOriginal target says a∥b then v=0 and suitable γ. Contradicts statement norm=1. Could fix by say v any unit vector orthogonal to a and b, and γ appropriate. But if space dimension? Need know n maybe in context? Householder statement says a,b∈C^n no n≥2 specified. Need perhaps ask context? We only have related fragments. We might need modify only target block. Could state for nonzero collinear a,b choose γ with γb=a and take any unit vector v orthogonal to a (when n≥2); for a=b=0 any unit v and any γ. What about n=1? If a,b nonzero collinear, no nonzero orthogonal. Then H(v)a = a - 2 vv*a with |v|=1. In C^1 v scalar |v|=1, vv*? Careful H(v)=I-2 v v^* where v column, v* a scalar. v^* v? Actually v v^* is rank one, v^*a scalar. For n=1, v v^*a = v v^* a = |v|^2 a = a. Wait if |v|=1 then v^*a = \\bar v a, times v = |v|^2 a=a. Then H(v)a = a-2a = -a. So can only map a to -a, i.e. γb=-a => γ=-a/b. If γ=±? If b orthogonal impossible n=1 except zeros. For collinear general λ, equal norms implies λ unit. γ=-? Need γ b=-a -> γ=-λ? Wait b=λa, γb=-a => γλ=-1 => γ=-1/λ, unit. So works for n=1 too with v any unit (all \"collinear\" with a, not orthogonal), yielding -a. Hm earlier if v orthogonal and n≥2, H(v)a=a, so need γb=a. In n=1 cannot orthogonal, choose v nonzero and H(v)a=-a, then choose different gamma. Statement only needs existence. Original proof/formula perhaps assumes something.\n\nUser comment specifically: \"Просим norm(v)=1, а в конце говорим, что можно взять v=0. При коллинеарности a и b нужно брать ортогональный им\" means they want fix. We need likely patch target fragment. Need decide how much to include. Another issue snippet: If a ⟂ b, gamma any complex unit. При этом если a∥b то v=0 и подходящее gamma. They say \"Ну и тут соответственно момент с коллинеарностью неожиданно проявляется (а по формуле там никаких проблем нет) потому что ранее умолчали об этом варианте и вообще некорректно\". Maybe refers construction formula and proof. But only confirmed target fragment can edit. We can patch target.\n\nNeed generate full updated LaTeX block. The fragment extracted with \\PdfAt commands. We need preserve structure and insert/correct text. Target original text:\n\nIf a\\perp b, то в качестве γ можно взять любое комплексное число с единичной сферы. При этом если a\\|b то в качестве v берется v=0 и подходящее γ.\n\nNeed change latter. We can replace \"в качестве v берется v=0 и подходящее γ.\" with \"в качестве v берется любой единичный вектор, ортогональный a (и b), а $\\gamma$ выбирается из условия $\\gamma b=a$.\" But need fit into PDFAt fragmented structure? The target block consists many PdfAt atoms. Could preserve original style by changing text at specific atoms. Perhaps easiest new_text can be plain LaTeX whole paragraph? But instruction: preserve верные утверждения, окружения и вёрстку. We should preserve commands and alter relevant segment. Need output exact string with positioned commands. We can update just relevant words while preserving. However adding new words requires coordinates? We can write in LaTeX command maybe \\PdfAt positions? Doesn't need compile? Better preserve style by replacing text in existing atoms and maybe add a sentence via normal LaTeX? Hmm these target blocks are PDF positioning markup, and expected patch likely exact LaTeX block modified minimally. We can keep same \\PdfAt commands and change text content within font nodes. Could change the last positions \"берется\", \"v=0\", \"и подходящее\", γ, \".\" to modify. But need express whole corrected condition. Could alter \\PdfAt contents while keeping same coordinates perhaps overlap. We can replace \"v=0\" with \"\\text{...}\"? Need maintain all content and added under 300 chars.\n\nMaybe there is no requirement keep exact \\PdfAt positions; can return clean LaTeX paragraph. But \"Сохраняй верные утверждения, окружения и вёрстку.\" Hence avoid rewriting. Could modify the existing text nodes minimally:\n\nOriginal:\n\\PdfAt{56.693}{235.456}{If}\n\\PdfAt{107.047}{235.456}{v}\n\\PdfAt{115.554}{235.456}{берется}\n\\PdfAt{152.766}{235.456}{v=0}\n\\PdfAt{179.538}{235.456}{и подходящее}\nγ\n.\n\nWe can replace:\n- \\PdfAt{107.047}{235.456}{\\PdfMath{4.822}{v}} keep v\n- 115.554 \"берется\" -> \"выбирается\"\n- 152.766 v=0 -> \"любой единичный вектор, ортогональный a (и b)\"? But \\PdfAt with \\PdfMath{23.456}{v=0}; change to \\fontsize... text. Might be long but no big. However coordinate means visual overlap, but source may not compile? \\PdfAt just absolute position. Could put text node long. Need maybe not worry.\n\n- 179.538 \"и подходящее\" -> \"а γ — из условия γ b=a\" with math. Need correct complex? If a,b nonzero collinear same norm. If b=0? a=0. Then condition γb=a holds all gamma; v any unit. \"ортогональный a и b\" if zero vector: every v orthogonal? For a=b=0, any unit v works, condition 0=0. So statement \"a (и b)\" okay; all vectors orthogonal to zero. Existence of unit vector always in C^n for n≥1. If a,b nonzero collinear and n=1 no orthogonal unit vector. Is n? Need maybe Hausdorff? Householder in C^n, n likely arbitrary but theorem maybe n≥2? Need address. Could say \"любой единичный вектор, ортогональный a (при n≥2)\" and n=1 separate. But target original maybe textbook perhaps n ≥ 2 not explicit. We need be precise and not create new false statement. Let's examine statement context perhaps section 8.2? Householder transformations perhaps in arbitrary dimensional complex space. Statement \"Для любых a,b ∈ C^n одинаковой нормы...\" likely n unknown. Could use general construction avoiding n issue by use convex combination? Let's derive existence of Hermitian unitary rank-one Householder reflector H(v)=I-2vv* with ||v||=1. In C^1 it's just v scalar unit, H(v) = 1 -2 |v|^2 = -1. So only maps a to -a. For equal norm a,b in C^1, b=λa, |λ|=1. Choose γ = -a/b? Then γb=-a = H a. Works. For n≥2 collinear choose v⊥a then H a=a, choose γb=a. If zero, any.\n\nWhat if a ⟂ b includes a=0? Orthogonality of zero with b yes? If a=0 and same norm b=0. Then a⊥b and a∥b simultaneously. Target says if a⊥b then γ any unit; construction of v via proof with denominator ||a-γb|| = 0 invalid. It says in proof v=(a-γb)/norm else. Need special. But target says \"if a⊥b γ any\" maybe doesn't define v; later collinear. Zero vector edge case not mentioned. User complains collinearity. Could not need add zero case maybe.\n\nWait target wording:\n\"Если a⊥b, то в качестве γ можно взять любое комплексное число с единичной сферы. При этом если a∥b то в качестве v берется v=0 и подходящее γ.\"\nIt weird: First sentence about γ only when a⊥b. Second \"При этом если a∥b...\" Maybe a⊥b vs a∥b? If a⊥b and a∥b simultaneous only zero. Did they mean \"if not orthogonal? if collinear\"? Let's parse original formula likely from proof:\n- If a ⟂ b, then numerator a - γ b? Hmm.\n\nLet's derive construction formula. Want find v unit and gamma unit such H a=γ b. Formula v=(a-γb)/||a-γb||, then v* a? Need condition that v* a real? For H a = a - 2(v*a)v = γb. From H formula, v must be collinear with a-γb and norm 1, plus v*a relation. In complex, set v = (a-γb)/||a-γb|| maybe phase issue. Need condition H v. Let's compute if v=(a-γb)/norm. Need 2 v* a =? v*a = (a-γb)^*a /norm? Actually v^* a=(a-γb)^* a /N. Need a-2(...)v =? Expand. Equation from 2(v*a)v = a-γb. If v=x(c?) with unit phase ξ times (a-γb)/N. Then 2 (v^*a) v = 2 ξ [ξ? conjugate] |...|? Let v=ξ w, w=(a-γb)/N, |ξ|=1. v^* a = \\bar ξ w^*a. Product v v^* a = ξ \\bar ξ w w^* a = w(w^*a) independent phase! Ah H depends on vv* not phase. Need 2 w(w^*a)=a-γb. So requires w^*a= N/2? Let's compute w^*a=(a-γb)^*a/N=(||a||^2 - \\bar γ b^*a)/N. Need equal N/2 => N^2=2(||a||^2 - \\bar γ b^*a). N^2=||a-γb||^2=||a||^2+||b||^2 -2Re(\\bar? actually (a-γb)^*(a-γb)=||a||^2+||b||^2 -2 Re(γ b^* a)? Let's carefully b* a. (a-γb)^*(a-γb) = a*a - \\barγ a? Let (γb)^* = \\barγ b^*. So =a*a - \\barγ a? Cross: -a*(γ b) - (γ b)^* a + b*b = -γ a*b - \\barγ b*a +... = -2 Re(γ a*b). Equal 2||a||^2 given equal norms maybe N^2=2||a||^2 -2Re(γ? wait a*b). Compare 2(||a||^2 - Re? w*a real part? w*a = ||a||^2 - \\barγ b*a. Need N likely real positive, and v* a must = N/2 real? From equation if v collinear a-γb, v* a =? Since v=(a-γb) ξ /N. v^* a=\\barξ (a-γb)^*a/N. Equation v^*a * v = (v*a) ξ/N (a-γb)? Actually v=ξ (a-γb)/N; v^*a=\\barξ (a-γb)^* a/N; product = (a-γb)^*a/N^2 (a-γb), independent ξ. Need equal (a-γb)/2, so (a-γb)^*a/N^2=1/2 => N^2=2 (a-γb)^*a. RHS must real positive. Need condition Im((a-γb)^*a)=0. That is Im(||a||^2 - \\barγ b^*a)= Im(\\barγ? ) =0. So choose γ phase such that \\barγ b^*a real. Also need N^2=2||a||^2 -2Re? If equal norms and Re(\\bar? hmm) maybe choose Re( \\bar? ) zero? Let's see (a-γb)^*a = ||a||^2 - (γb)^*a = ||a||^2 - \\barγ b^*a. Need 2 times it = N^2. N^2=||a||^2+||b||^2 -2Re(a*(? γb))=2||a||^2 -2 Re(γ? a? ). Wait b*a is inner product b^*a. Cross a^*(γb)=γ a^*b = γ \\overline{b^*a}. So N^2=2||a||^2 -2 Re(γ \\overline c) where c=b^*a. =2||a||^2 -2 Re(\\barγ c). Meanwhile 2(||a||^2-\\barγ c). Equality if 2||a||^2 -2 Re(\\barγ c) =2||a||^2 -2\\barγ c -> Re=complex equality => \\barγ c real. Then equal. So γ chosen so \\barγ c real. That means γ phase aligns with c perhaps. If c= b*a. Need \\barγ c = real. If c≠0 choose γ = c? Wait \\barγ c real => γ? Let c=|c|e^{iθ}. \\barγ=e^{-iφ}; product e^{i(θ-φ)} real => φ=θ or θ+π. Then \\barγ c=±|c|. Need N^2=2(||a||^2 - Re?) Could be if plus sign gives 2(||a||^2 - |c|); because Cauchy |c| ≤ ||a||^2. If c aligned; N real if nonnegative. If minus sign gives huge. There is known complex Householder γ = -? e^{i arg(b*a)} maybe.\n\nTarget says if a⊥b then c=0 so any γ phase satisfies real, N^2 positive unless γ? a-γb orthogonal components equal -> N=sqrt2||a||. Fine. If a∥b c=±||a||^2; depending phase γ choose plus to maybe N=0. That's why formula breaks: a-γb=0 for γ b=a. Then v=0 invalid; need orthogonal v. So user says \"момент с коллинеарностью неожиданно проявляется (а по формуле там никаких проблем нет)\" Hmm maybe formula denominator zero? Actually collinear appears denominator zero if γ chosen map same direction. They said \"а по формуле там никаких проблем нет\" maybe original claimed formula works but denominator zero. Anyway.\n\nOur patch target should correct \"v=0\" to \"unit vector orthogonal to a and b\" and perhaps mention n=1? The user explicitly says \"При коллинеарности a и b нужно брать ортогональный им\". Could simply follow. But need ensure condition \"a∥b\" and same norm. If nonzero in C^n, orthogonal unit exists only if n≥2. Maybe n assumed ≥2 in Householder context (matrices transformations probably n≥2? Could be). The target fragment doesn't state n. Could mention \"при n\\ge2\"; and \"в одномерном случае подходит любой единичный v и γ=-a/b\". But under 300 chars. Might be too much but possible.\n\nWait if a ∥ b nonzero, \"ортогональный им\" a and b same line, one vector. H(v)a=a. Then choose γ such that γ b=a. Good. If a=b=0, \"ортогональный им\" any v (zero orthogonal to all); γ arbitrary. Condition γb=a also true 0=0. Works. If n=1 nonzero, need separate -a. Could add \"при n\\ge2\"; n=1 case maybe not expected. But adding caveat avoids false universal.\n\nHowever patch target fragment is sentence after \"При этом если a∥b...\" Could write \"в качестве v берется единичный вектор, ортогональный a (и b) (при n≥2), а γ выбирается из условия γb=a; в одномерном случае берем ||v||=1 и γ=-a/b.\" Wait if zero a=b=0 then a/b undefined. Could say \"для ненулевых; при a=b=0 любой v и γ.\" Too long maybe under 300 char? We can be concise.\n\nAlso issue earlier: \"Если a ⟂ b, то γ любое...\" maybe if a=0? Still okay, but v construction? Target only about collinearity. Do we need patch \"При этом если a∥b...\" also \"a⊥b\" and collinear overlap for zero. Could leave.\n\nNeed see LaTeX target exact. We return entire block with \\PdfAt. Need ensure new text total +300 chars. Could modify at end. Let's create new_text preserving all earlier lines and modifying last sentence.\n\nOriginal portion:\n\\PdfAt{152.766}{235.456}{\\PdfMath{23.456}{v=0}}%\n\\PdfAt{179.538}{235.456}{\\fontsize{10}{12}\\selectfont и подходящее}%\n% Формула или подпись: 𝛾\n\\PdfAt{244.971}{235.456}{\\csname PdfFontCMMI10JJGD\\endcsname \\char13\\relax }%\n\\PdfAt{250.682}{235.456}{\\fontsize{10}{12}\\selectfont .}%\n\nNeed change \\PdfAt content. We can replace sequence with maybe one \\PdfAt at 152 with text \"берём любой единичный вектор, ортогональный $a$ и $b$...\" but mixing \\PdfMath. Since source uses \\fontsize and PdfMath. Could include normal math? Probably target LaTeX accepted. Maybe simpler return plain LaTeX? But preserve layout? Let's create:\n\n\\PdfAt{152.766}{235.456}{\\PdfMath{...}?} Not need exact width. Use \\fontsize{10}{12}\\selectfont maybe Russian Cyrillic. \\PdfAt expects content. We can put `\\fontsize{10}{12}\\selectfont v` etc? Existing style places $v$ as PdfMath. To minimize weird coordinates, leave `\\PdfAt{152.766}{235.456}{\\PdfMath{4.822}{v}}` etc? But original already had v earlier. Wait sentence \"в качестве v берется v=0 и подходящее γ.\" Could change \"v=0\" to some prose. Better replace all latter nodes with:\n\\PdfAt{152.766}{235.456}{\\fontsize{10}{12}\\selectfont любой единичный вектор, ортогональный}%\n\\PdfAt{...}{...}{\\PdfMath{...}{a,b}} ... \nCould use multiple \\PdfAt arbitrary x positions, but unnecessary.\n\nMaybe output:\n\\PdfAt{152.766}{235.456}{\\fontsize{10}{12}\\selectfont любой единичный вектор"
+        }
+      ]
+    }
+  ],
+  "parallel_tool_calls": true,
+  "previous_response_id": null,
+  "reasoning": {
+    "effort": "low",
+    "summary": null
+  },
+  "service_tier": "default",
+  "store": false,
+  "temperature": null,
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "revision",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome",
+          "reason_code",
+          "explanation",
+          "patch",
+          "sources",
+          "next_action",
+          "corpus_queries"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "proposed_patch",
+              "no_change",
+              "needs_human_decision",
+              "request_context"
+            ]
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "defect_confirmed",
+                  "defect_not_found",
+                  "out_of_domain",
+                  "unclear_request",
+                  "insufficient_context",
+                  "needs_new_theory",
+                  "outside_edit_scope",
+                  "potential_contradiction"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "patch": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "blocks"
+                ],
+                "properties": {
+                  "blocks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "fragment_id",
+                        "new_text"
+                      ],
+                      "properties": {
+                        "fragment_id": {
+                          "type": "string"
+                        },
+                        "new_text": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fragment_id",
+                "document_version"
+              ],
+              "properties": {
+                "fragment_id": {
+                  "type": "string"
+                },
+                "document_version": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corpus_queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tool_choice": "auto",
+  "tools": [],
+  "top_p": null,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 2077,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 5000,
+    "output_tokens_details": {
+      "reasoning_tokens": 5000
+    },
+    "total_tokens": 7077,
+    "cost_rub": 0.252672
+  },
+  "user": null,
+  "metadata": {}
+}
