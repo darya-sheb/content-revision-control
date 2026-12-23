@@ -125,7 +125,7 @@ def load_document(folder):
 
     load_base(
         source, cat, scope, folder,
-        folder / "fragment-map.json"
+        folder / "fragment-map.json", allow_legacy=True
     )
 
     mapping = build_mapping(
