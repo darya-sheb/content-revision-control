@@ -9,7 +9,7 @@ import json
 from psycopg.types.json import Jsonb
 
 from patch_preview import PatchError, apply_patch, digest
-from pdf_mapping import build_mapping
+from pdf_mapping import build_mapping, MAPPING_ALGORITHM
 from revision_store import read_catalog, read_json, file_hash, copy_immutable
 from version_builder import rebuild_catalog, index_version
 
@@ -94,7 +94,8 @@ def decide(connection, revision_id, decision, comment=None):
         if report_row is None:
             raise PatchError("Нет успешной проверки патча.")
         report = report_row[0]
-        if (report["status"] != "block_preview_verified" or report["block_mapping_verified"] is not True
+        if (report.get("mapping_algorithm") != MAPPING_ALGORITHM
+                or report["status"] != "block_preview_verified" or report["block_mapping_verified"] is not True
                 or type(report["block_text_growth"]) != int or report["block_text_growth"] > 300
                 or report["base_sha256"] != base_row[0] or report["candidate_sha256"] != candidate_hash
                 or report["pdf_sha256"]["before"] != base_row[1]

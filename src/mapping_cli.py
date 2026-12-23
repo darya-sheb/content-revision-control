@@ -23,8 +23,6 @@ def main():
     parser.add_argument("result", type=Path)
     parser.add_argument("--preview", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--probe-native", action="store_true",
-                        help="Дополнительно собрать непроверенные кандидаты через SyncTeX")
     args = parser.parse_args()
     if args.out.exists():
         parser.error("Выходная папка уже существует.")
@@ -57,7 +55,7 @@ def main():
         print("Строю карту фрагментов исходного PDF.", flush=True)
         pdf_path = args.preview / "before/document.pdf"
         mapping_started = monotonic()
-        mapping = build_mapping(pdf_path, entries, args.probe_native)
+        mapping = build_mapping(pdf_path, entries)
         mapping_seconds = round(monotonic() - mapping_started, 3)
         counts = dict(Counter(value["status"] for value in mapping.values()))
         write_json(args.out / "fragment-map-v1.json", {

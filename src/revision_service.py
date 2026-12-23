@@ -7,9 +7,10 @@ from time import monotonic
 
 from patch_preview import PatchError, digest, prepare_preview
 from verify_mapping import verify_preview
+from pdf_mapping import MAPPING_ALGORITHM
 
 
-def load_base(source, catalog, scope, baseline_dir, mapping_path):
+def load_base(source, catalog, scope, baseline_dir, mapping_path, *, allow_legacy=False):
     """Проверяем неизменность исходника, каталога, PDF и карту той же версии."""
     baseline_dir = Path(baseline_dir)
     mapping = json.loads(Path(mapping_path).read_text(encoding="utf-8"))
@@ -25,6 +26,9 @@ def load_base(source, catalog, scope, baseline_dir, mapping_path):
     entries = {x["fragment_id"]: x for x in catalog}
     if len(entries) != len(catalog) or set(entries) != set(mapping["fragments"]):
         raise PatchError("Каталог и карта содержат разные наборы ID.")
+    if not allow_legacy and any(
+            x.get("method") != MAPPING_ALGORITHM for x in mapping["fragments"].values()):
+        raise PatchError("Карта построена прежним алгоритмом. Требуется пересоздать привязку.")
     previous_end = 0
     for x in sorted(catalog, key=lambda x: x["start_offset"]):
         if ((x["document_id"], x["document_version"]) != scope
@@ -84,7 +88,8 @@ def finish_revision(record, source, catalog, targets, scope, mapping, baseline_d
         record["preview"] = preview
         if preview["status"] != "preview_ready":
             raise PatchError(preview.get("error", "Не удалось собрать предпросмотр."))
-        checked = verify(source, catalog, selection, answer["patch"]["blocks"], folder, mapping)
+        args = (source, catalog, selection, answer["patch"]["blocks"], folder, mapping)
+        checked = (verify(*args, deadline=deadline) if verify is verify_preview else verify(*args))
         if checked["status"] != "block_preview_verified" or not checked["block_mapping_verified"]:
             raise PatchError("Не удалось подтвердить привязку изменённых фрагментов.")
         if monotonic() > deadline:

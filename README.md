@@ -24,7 +24,7 @@ HTML/CSS/JavaScript → FastAPI → очередь `jobs` в PostgreSQL → Pyth
 Проверявшаяся рабочая среда — Ubuntu/WSL, Python 3.12, Docker Compose, CPU. Для сборки нужен TeX Live с latexmk, pdflatex и SyncTeX. Команды ниже рассчитаны на запуск из корня репозитория.
 
 ```bash
-git clone https://github.com/darya-sheb/content-revision-control.git
+git clone --branch final-kt4 https://github.com/darya-sheb/content-revision-control.git
 cd content-revision-control
 
 sudo apt-get update
@@ -72,7 +72,7 @@ python src/storage_cli.py register-base \
 python src/storage_cli.py list
 ```
 
-В репозитории сохранены исходный каталог и артефакты v1 для воспроизводимого eval. На действующей БД эти шаги заново не выполняются. Для проверки алгоритма структурной нарезки можно сформировать отдельный файл, не подменяя уже зарегистрированную версию:
+В репозитории сохранены исходный каталог и артефакты v1 с картой tagged-v4 для воспроизводимого eval. На действующей БД эти шаги заново не выполняются. Если старая БД использует прежние карты, закройте ожидающие решения патчи и остановите worker; затем выполните `PYTHONPATH=src:. python src/remap_cli.py` (dry run), после проверки — ту же команду с `--apply`. Исходники и PDF не меняются. Для проверки алгоритма структурной нарезки можно сформировать отдельный файл, не подменяя уже зарегистрированную версию:
 
 ```bash
 python fragmentation.py data/matcompbook_corpus.tex /tmp/fragments-check.jsonl
@@ -166,7 +166,7 @@ PY
 )
 ```
 
-Без ключей Langfuse приложение продолжает работу. Для демонстрации live-трейса выполните один eval-кейс с новым путём результата. Import исторических данных выполняйте один раз на отдельный проект: это не измерение длительности реального запроса.
+Без ключей Langfuse приложение продолжает работу. Для демонстрации live-трейса отправьте замечание через интерфейс (например, опечатка в дистрибутивности на странице 32 базовой версии). Исторический импорт выполняйте один раз: длительность импорта не является задержкой системы.
 
 ## Тесты и eval
 
@@ -200,27 +200,42 @@ PYTHONPATH=src:. python eval/run_full_eval.py \
   --cases R-018 --modes system --out results/full-eval/live-check
 ```
 
-Для повторного сохранения предварительных содержательных оценок **именно итогового прогона**:
+Повтор на отложенной части (платный):
 
 ```bash
-python eval/score_final.py results/full-eval/final-refined
-python eval/export_langfuse.py results/full-eval/final-refined
+PYTHONPATH=src:. python eval/run_full_eval.py --split holdout \
+  --modes system target_only rules --out results/full-eval/reproduction-holdout
 ```
 
-Последняя команда импортирует исторические метаданные при настроенном Langfuse. Скрипт score_final фиксирует вердикты по ID, он не является автоматическим судьёй для новых генераций. Воспроизводимость генерации предполагает доступность той же модели и конфигурации; точного повторения ответов не гарантируем.
+Проверки на сохранённых артефактах без LLM:
+
+```bash
+PYTHONPATH=src:. python eval/replay_v4.py results/full-eval/final-v4-run1 \
+  --out results/diagnostics/trace-replay.csv
+
+PYTHONPATH=src:. python eval/replay_pdf_bounds.py \
+  results/full-eval/final-v4-run1 results/full-eval/final-v4-run2-holdout \
+  --out results/diagnostics/pdf-bounds-replay.csv
+```
+
+Импорт исторических трейсов и публикация метрик (нужен Langfuse, не LLM):
+
+```bash
+PYTHONPATH=src:. python eval/import_v4_traces.py \
+  results/full-eval/final-v4-run1 results/full-eval/final-v4-run2-holdout \
+  --out results/observability/v4-traces.csv
+
+PYTHONPATH=src:. python eval/publish_v4_sli.py \
+  results/full-eval/final-v4-run1 results/full-eval/final-v4-run2-holdout \
+  --traces results/observability/v4-traces.csv \
+  --out results/observability/v4-sli.csv
+```
 
 ## Результаты
 
-| Метрика | Rules | Target only | System |
-|---|---:|---:|---:|
-| Корректный исход | 18/64 | 35/64 | 40/64 |
-| Приемлемая правка (предварительная оценка) | 3/32 | 8/32 | 12/32 |
-| Корректный no_change | 0/17 | 12/17 | 14/17 |
-| Стоимость API, ₽ | 0 | 6,92 | 7,21 |
+53 теста пройдены. Полный eval — 64 кейса × 3 режима, повтор — 24 holdout-кейса × 3. Правильных исходов в первом прогоне: rules 19/64, target_only 41/64, system 41/64. Последующий offline replay проверки границ отклонил 16/60 ранее принятых PDF. RAG не показал устойчивого преимущества; целевые SLO достигнуты не полностью.
 
-[Summary](./results/full-eval/final-refined/summary.csv) · [Содержательная оценка](./results/full-eval/final-refined/judged.csv) · [ID импортированных трасс](./results/full-eval/final-refined/langfuse-traces.csv).
-
-System улучшает долю верных исходов на 7,8 п.п. и приемлемых патчей на 12,5 п.п. относительно target_only. Автоматические проверки прошли 15 предложений системы, однако при дополнительном просмотре 3 оказались повреждены отображением. Целевые SLO достигнуты не полностью.
+[Протокол и результаты](./eval/results/reports/final-v4.md) · [Дашборд](./results/observability/dashboard-01-metrics.webp) · [Live-трейс](./results/observability/demo-03-live-trace.webp) · [Предпросмотр](./results/observability/demo-02-preview.webp) · [Откат](./results/observability/demo-07-rollback.webp).
 
 ## Ограничения
 
