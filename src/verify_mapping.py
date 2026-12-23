@@ -89,6 +89,61 @@ def check_outside_lines(lines_before, owners_before, lines_after, owners_after, 
                 reject()
 
 
+def check_page_bounds(before, after):
+    """Не допускаем новых глифов за границей видимой страницы.
+
+    get_texttrace сохраняет полные bbox, в отличие от обрезанных rects карты.
+    Уже существующие выходы за границу можно сохранить или устранить.
+    """
+    if before.rect != after.rect or before.rotation != after.rotation:
+        raise PatchError("Размер или поворот страницы изменился.")
+
+    def overflow(page):
+        bounds = page.rect * page.derotation_matrix
+        tol = GLYPH_COORD_TOLERANCE_PT
+        groups = {}
+        for span in page.get_texttrace():
+            for code, _, origin, bbox in span["chars"]:
+                if chr(code).isspace():
+                    continue
+                x0, y0, x1, y1 = bbox
+                if (x0 < bounds.x0 - tol or y0 < bounds.y0 - tol
+                        or x1 > bounds.x1 + tol or y1 > bounds.y1 + tol):
+                    key = (code, span["font"])
+                    groups.setdefault(key, Counter())[(*bbox, *origin)] += 1
+        return groups
+
+    old, new = overflow(before), overflow(after)
+    for key, counts in new.items():
+        previous = old.get(key, Counter())
+        added = list((counts - previous).elements())
+        available = list((previous - counts).elements())
+        # Сопоставление один к одному: старый глиф нельзя учесть дважды.
+        candidates = [
+            [j for j, a in enumerate(available)
+             if all(abs(x - y) <= GLYPH_COORD_TOLERANCE_PT
+                    for x, y in zip(b, a))]
+            for b in added
+        ]
+        matches = {}
+
+        def match(i, visited):
+            for j in candidates[i]:
+                if j in visited:
+                    continue
+                visited.add(j)
+                if j not in matches or match(matches[j], visited):
+                    matches[j] = i
+                    return True
+            return False
+
+        for i in sorted(range(len(added)), key=lambda i: len(candidates[i])):
+            if not match(i, set()):
+                raise PatchError(
+                    f"Новый PDF-глиф выходит за границу страницы: {after.number + 1}."
+                )
+
+
 def check_outside_pixels(before, after, rectangles=()):
     """Любые изменения растрового изображения за пределами областей — отказ."""
     if before.rect != after.rect:
@@ -153,6 +208,7 @@ def verify_preview(source, entries, target_ids, blocks, preview, baseline_map, *
                 raise PatchError("Истёк дедлайн проверки PDF.")
             old, new = before[page - 1], after[page - 1]
             if page in changed_pages:
+                check_page_bounds(old, new)
                 # Для каждой сборки заново извлекаем PDF-текст по её собственным областям.
                 old_map, old_lines, old_owners = old_tagged[page]
                 new_map, new_lines, new_owners = new_tagged[page]
