@@ -24,7 +24,7 @@ HTML/CSS/JavaScript → FastAPI → очередь `jobs` в PostgreSQL → Pyth
 Проверявшаяся рабочая среда — Ubuntu/WSL, Python 3.12, Docker Compose, CPU. Для сборки нужен TeX Live с latexmk, pdflatex и SyncTeX. Команды ниже рассчитаны на запуск из корня репозитория.
 
 ```bash
-git clone --branch final-kt4 https://github.com/darya-sheb/content-revision-control.git
+git clone https://github.com/darya-sheb/content-revision-control.git
 cd content-revision-control
 
 sudo apt-get update
@@ -234,7 +234,7 @@ PYTHONPATH=src:. python eval/publish_v4_sli.py \
 ## Результаты
 
 53 теста пройдены. Полный eval — 64 кейса × 3 режима, повтор — 24 holdout-кейса × 3. Правильных исходов в первом прогоне: rules 19/64, target_only 41/64, system 41/64. Последующий offline replay проверки границ отклонил 16/60 ранее принятых PDF. RAG не показал устойчивого преимущества; целевые SLO достигнуты не полностью.
-
+Реплей оркестратора — 4/4 сценария без вызовов LLM. Проверка границ PDF воспроизведена на 60 сохранённых предпросмотрах.
 [Протокол и результаты](./eval/results/reports/final-v4.md) · [Дашборд](./results/observability/dashboard-01-metrics.webp) · [Live-трейс](./results/observability/demo-03-live-trace.webp) · [Предпросмотр](./results/observability/demo-02-preview.webp) · [Откат](./results/observability/demo-07-rollback.webp).
 
 ## Ограничения
